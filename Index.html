@@ -1,0 +1,1101 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>KharchaMate — Family Expense Tracker</title>
+<link rel="manifest" href="./manifest.json" />
+<meta name="theme-color" content="#0f766e" />
+<meta name="mobile-web-app-capable" content="yes" />
+<meta name="apple-mobile-web-app-capable" content="yes" />
+<link rel="apple-touch-icon" href="./icon-192.png" />
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+<style>
+  :root{--p:#0f766e;--pd:#115e59;--d:#dc2626;--w:#d97706;--g:#16a34a;--bg:#f8fafc;--c:#fff;--t:#0f172a;--m:#64748b;--hdr:50px}
+  *{box-sizing:border-box;font-family:system-ui,-apple-system,sans-serif}
+  body{margin:0;background:var(--bg);color:var(--t);padding-bottom:70px}
+  header{background:var(--p);color:#fff;padding:12px 16px;display:flex;justify-content:space-between;align-items:center;position:sticky;top:0;z-index:6}
+  header h1{margin:0;font-size:1.1rem}
+  header .hd-r{display:flex;gap:6px}
+  .tabs{display:flex;background:#fff;border-bottom:1px solid #e2e8f0;position:sticky;top:var(--hdr);z-index:5;overflow-x:auto}
+  .tab{flex:1;min-width:76px;padding:12px 6px;border:0;background:none;font-weight:600;color:var(--m);border-bottom:3px solid transparent;cursor:pointer;font-size:.9rem}
+  .tab.on{color:var(--p);border-bottom-color:var(--p);background:#f0fdfa}
+  .wrap{max-width:620px;margin:0 auto;padding:14px}
+  .card{background:var(--c);border-radius:12px;padding:14px;margin-bottom:14px;box-shadow:0 1px 4px rgba(0,0,0,.06)}
+  h3{margin:0 0 10px;font-size:1rem}
+  input,select,textarea{font-size:1rem;padding:10px 12px;border-radius:8px;border:1px solid #cbd5e1;width:100%;background:#fff;color:var(--t)}
+  textarea{min-height:60px}
+  label.lb{font-size:.82rem;color:var(--m);display:block;margin:10px 0 4px}
+  button{font-size:.95rem;padding:10px 12px;border-radius:8px;border:0;cursor:pointer;font-weight:600}
+  .btn{background:var(--p);color:#fff;width:100%;margin-top:10px}
+  .btn:active{background:var(--pd)}
+  .btn2{background:#334155;color:#fff}
+  .btnd{background:var(--d);color:#fff}
+  .btns{background:#16a34a;color:#fff}
+  .btn-s{padding:6px 10px;font-size:.85rem;width:auto}
+  .row{display:flex;gap:8px;align-items:center}
+  .row>*{flex:1;min-width:0}
+  .row>.auto{flex:0 0 auto}
+  .chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+  .chip{background:#f1f5f9;color:var(--t);border:1px solid #e2e8f0;padding:6px 10px;border-radius:999px;font-size:.85rem;width:auto}
+  .seg{display:flex;gap:6px;margin-top:6px}
+  .seg button{flex:1;background:#f1f5f9;color:var(--t);border:1px solid #e2e8f0}
+  .seg button.on{background:var(--p);color:#fff;border-color:var(--p)}
+  .item{display:flex;justify-content:space-between;align-items:center;padding:10px 0;border-bottom:1px solid #f1f5f9;gap:8px}
+  .item:last-child{border-bottom:0}
+  .muted{color:var(--m);font-size:.85rem}
+  .bar{height:10px;background:#e2e8f0;border-radius:6px;overflow:hidden;margin:4px 0}
+  .bar>i{display:block;height:100%;background:var(--p)}
+  .bar.warn>i{background:var(--w)}
+  .bar.over>i{background:var(--d)}
+  .alert{padding:8px 10px;border-radius:8px;font-weight:600;margin-bottom:10px;font-size:.9rem}
+  .alert.w{background:#fef3c7;color:#92400e}
+  .alert.d{background:#fee2e2;color:#991b1b}
+  .alert.i{background:#e0f2fe;color:#075985}
+  .hidden{display:none!important}
+  .blur,.blurred{filter:blur(7px)}
+  .mon{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px}
+  #toast{position:fixed;bottom:18px;left:50%;transform:translateX(-50%);background:#0f172a;color:#fff;padding:10px 16px;border-radius:8px;display:none;z-index:50;max-width:90%;text-align:center}
+  #qrcode{display:flex;justify-content:center;margin:12px 0}
+  .lock{position:fixed;inset:0;background:var(--p);color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;z-index:100;padding:20px}
+  .lock input{max-width:240px;text-align:center;font-size:1.3rem;letter-spacing:6px}
+  #offscreen{position:fixed;left:-9999px;top:0}
+  .sum{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+  .sum div{flex:1;min-width:110px;background:#f8fafc;border-radius:8px;padding:8px;text-align:center}
+  .sum b{display:block;font-size:1.05rem}
+  .foodsub{margin-top:8px}
+</style>
+</head>
+<body>
+
+<div id="lock" class="lock hidden">
+  <h2 style="margin:0">🔒 KharchaMate</h2>
+  <p style="margin:0;opacity:.9" id="lockMsg">Enter your PIN</p>
+  <input id="lockPin" type="password" inputmode="numeric" maxlength="6" />
+  <button class="btn2" id="btnUnlock" style="width:200px">Unlock</button>
+</div>
+
+<header>
+  <h1 id="appTitle">KharchaMate</h1>
+  <div class="hd-r">
+    <button class="btn2 btn-s" id="btnHide" title="Hide amounts">👁</button>
+    <select id="langSel" style="width:auto;padding:4px 6px">
+      <option value="en">EN</option><option value="bn">বাং</option><option value="hi">हिं</option>
+    </select>
+  </div>
+</header>
+
+<div class="tabs" role="tablist">
+  <button class="tab on" data-tab="add">Add</button>
+  <button class="tab" data-tab="history">History</button>
+  <button class="tab" data-tab="reports">Reports</button>
+  <button class="tab" data-tab="receive">Receive</button>
+  <button class="tab" data-tab="income">Income</button>
+  <button class="tab" data-tab="setup">Setup</button>
+</div>
+
+<div class="wrap">
+  <div id="banner"></div>
+
+  <section id="v-add" class="card">
+    <h3 id="t-add">Add expense</h3>
+    <input id="aAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount ₹" />
+    <div class="chips" id="recentChips"></div>
+
+    <div class="row" style="margin-top:10px">
+      <div><label class="lb" id="l-cat">Category</label><select id="aCat"></select></div>
+      <div><label class="lb" id="l-sub">Sub-category</label><select id="aSub"></select></div>
+    </div>
+
+    <div id="foodBox" class="foodsub hidden">
+      <div class="row">
+        <div><label class="lb" id="l-ftype">Food type</label>
+          <select id="aFood">
+            <option value="ready">Ready-to-eat</option><option value="raw">Raw ingredient</option><option value="bev">Beverage</option>
+          </select></div>
+        <div><label class="lb" id="l-tag">Ingredient tag</label>
+          <select id="aTag">
+            <option value="">—</option><option value="Grain">Grain</option><option value="Dairy">Dairy</option>
+            <option value="Vegetable">Vegetable</option><option value="Spice">Spice</option>
+            <option value="Oil">Oil</option><option value="Other">Other</option>
+          </select></div>
+      </div>
+    </div>
+
+    <label class="lb" id="l-person">Person</label>
+    <select id="aPerson"></select>
+    <label style="display:flex;gap:6px;align-items:center;margin-top:8px;font-size:.9rem">
+      <input type="checkbox" id="aSplitOn" style="width:auto" /> <span id="l-split">Split among several people</span>
+    </label>
+    <div id="splitBox" class="hidden" style="margin-top:6px"></div>
+
+    <label class="lb" id="l-mode">Payment mode</label>
+    <div class="seg" id="modeSeg">
+      <button type="button" class="on" data-m="cash">Cash</button>
+      <button type="button" data-m="upi">UPI</button>
+      <button type="button" data-m="card">Card</button>
+      <button type="button" data-m="bank">Bank</button>
+    </div>
+
+    <div class="row" style="margin-top:10px">
+      <div><label class="lb" id="l-date">Date</label><input id="aDate" type="date" /></div>
+      <div><label class="lb" id="l-rec">Recurring</label>
+        <select id="aRec"><option value="">No</option><option value="monthly">Every month</option></select></div>
+    </div>
+    <label class="lb" id="l-note">Note</label>
+    <input id="aNote" maxlength="200" placeholder="e.g. Lunch, Electricity bill" />
+    <label class="lb" id="l-bill">Bill photo (optional)</label>
+    <input id="aBill" type="file" accept="image/*" />
+
+    <button class="btn" id="btnSave">Save expense</button>
+    <div class="sum" id="addSum"></div>
+  </section>
+
+  <section id="v-history" class="card hidden">
+    <h3 id="t-hist">History</h3>
+    <input id="hSearch" type="search" placeholder="Search note, amount, category, person, date…" />
+    <div class="row" style="margin-top:8px">
+      <select id="hCat"></select>
+      <select id="hPerson"></select>
+    </div>
+    <div class="row" style="margin-top:8px">
+      <input id="hFrom" type="date" />
+      <input id="hTo" type="date" />
+    </div>
+    <div id="hTotal" class="muted" style="margin-top:8px"></div>
+    <div id="hList" style="margin-top:6px"></div>
+    <button class="btn2" id="btnTrash" style="margin-top:12px;width:100%">Trash</button>
+    <div id="trashBox" class="hidden" style="margin-top:8px"></div>
+  </section>
+
+  <section id="v-reports" class="card hidden">
+    <div class="mon">
+      <button class="btn2 btn-s" id="mPrev">‹</button>
+      <strong id="mLabel"></strong>
+      <button class="btn2 btn-s" id="mNext">›</button>
+    </div>
+    <div id="rBanner"></div>
+    <div class="sum" id="rSum"></div>
+    <h3 style="margin-top:14px" id="t-bycat">By category</h3>
+    <div id="rCat"></div>
+    <h3 style="margin-top:14px" id="t-byper">By person</h3>
+    <div id="rPer"></div>
+    <h3 style="margin-top:14px" id="t-trend">Last 6 months</h3>
+    <div id="rTrend"></div>
+    <div class="alert i" id="rForecast" style="margin-top:12px"></div>
+    <h3 style="margin-top:14px" id="t-share">Share report</h3>
+    <div class="row">
+      <button class="btn btns" id="btnPng">PNG</button>
+      <button class="btn btns" id="btnPdf">PDF</button>
+      <button class="btn btns" id="btnTxt">Text</button>
+    </div>
+    <div class="muted" id="shareHint" style="margin-top:6px"></div>
+  </section>
+
+  <section id="v-receive" class="card hidden">
+    <h3 id="t-recv">Receive money (UPI request)</h3>
+    <input id="rAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Amount ₹" />
+    <input id="rReason" maxlength="120" placeholder="Reason (required) e.g. Shared rent, Tuition fee" style="margin-top:8px" />
+    <input id="rPayer" maxlength="60" placeholder="From (optional)" style="margin-top:8px" />
+    <button class="btn" id="btnMakeReq">Create request & QR</button>
+    <div id="qrBox"></div>
+    <div id="reqActions" class="row hidden" style="margin-top:8px">
+      <button class="btn btns" id="btnReqPng">Share PNG</button>
+      <button class="btn btns" id="btnReqTxt">Share text</button>
+    </div>
+    <h3 style="margin-top:16px" id="t-pend">Pending requests</h3>
+    <div id="pending"></div>
+    <h3 style="margin-top:16px" id="t-rcvd">Received</h3>
+    <div id="received"></div>
+  </section>
+
+  <section id="v-income" class="card hidden">
+    <h3 id="t-inc">Add income</h3>
+    <input id="iAmount" type="number" min="0" step="0.01" inputmode="decimal" placeholder="Income ₹" />
+    <input id="iSource" maxlength="80" placeholder="Source (salary, business, gift…)" style="margin-top:8px" />
+    <input id="iDate" type="date" style="margin-top:8px" />
+    <select id="iPerson" style="margin-top:8px"></select>
+    <button class="btn" id="btnSaveInc">Save income</button>
+    <h3 style="margin-top:14px" id="t-incl">Income records</h3>
+    <div id="iList"></div>
+  </section>
+
+  <section id="v-setup" class="card hidden">
+    <h3 id="t-set">Setup</h3>
+    <label class="lb" id="l-sname">Family / shop name</label>
+    <input id="sName" maxlength="60" />
+    <label class="lb" id="l-sup">UPI ID (for receiving payments)</label>
+    <input id="sUpi" placeholder="name@bank" />
+
+    <label class="lb" id="l-fam">Family members</label>
+    <div id="famList"></div>
+    <div class="row"><input id="famNew" maxlength="30" placeholder="New member name" /><button class="btn2 auto" id="btnAddFam">Add</button></div>
+
+    <label class="lb" id="l-budget">Monthly budget (₹, 0 = none)</label>
+    <input id="sBudget" type="number" min="0" />
+
+    <label class="lb" id="l-catbud">Category budgets (₹ per month)</label>
+    <div id="catBud"></div>
+
+    <label class="lb" id="l-pin">PIN lock (4–6 digits, blank = none)</label>
+    <input id="sPin" type="password" inputmode="numeric" maxlength="6" />
+
+    <button class="btn" id="btnSaveSet">Save setup</button>
+
+    <h3 style="margin-top:16px" id="t-bk">Backup & restore</h3>
+    <div id="bkHint" class="muted"></div>
+    <button class="btn2" id="btnExport" style="width:100%;margin-top:8px">Download backup (.json)</button>
+    <input type="file" id="fImport" accept=".json,application/json" style="margin-top:8px" />
+
+    <h3 style="margin-top:16px" id="t-danger">Danger zone</h3>
+    <button class="btn btnd" id="btnEmptyTrash" style="width:100%">Empty trash permanently</button>
+  </section>
+</div>
+
+<div id="toast"></div>
+<div id="offscreen"></div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
+const toP = (rupees) => Math.round(Number(rupees) * 100);
+const fmtNum = (p) => (p / 100).toLocaleString("en-IN", { minimumFractionDigits: 0, maximumFractionDigits: 2 });
+const UPI_RE = /^[\w.\-]{2,}@[a-zA-Z]{2,}$/;
+const uid = () => "x" + Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const todayISO = () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 10); };
+const monthOf = (iso) => String(iso).slice(0, 7);
+const addMonths = (ym, n) => { const [y, m] = ym.split("-").map(Number); const d = new Date(y, m - 1 + n, 1); return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0"); };
+const daysInMonth = (ym) => { const [y, m] = ym.split("-").map(Number); return new Date(y, m, 0).getDate(); };
+let hideAmounts = false;
+const fmt = (p) => { const s = "₹" + fmtNum(p); return hideAmounts ? `<span class="blurred">${s}</span>` : s; };
+function toast(msg) { const t = $("toast"); t.textContent = msg; t.style.display = "block"; clearTimeout(t._h); t._h = setTimeout(() => (t.style.display = "none"), 2600); }
+function safeJSON(key, fb) { try { const v = JSON.parse(localStorage.getItem(key)); return v ?? fb; } catch (e) { return fb; } }
+
+const I18N = {
+  en: {
+    add: "Add", history: "History", reports: "Reports", receive: "Receive", income: "Income", setup: "Setup",
+    addTitle: "Add expense", amount: "Amount ₹", cat: "Category", sub: "Sub-category", foodType: "Food type",
+    tag: "Ingredient tag", person: "Person", split: "Split among several people", mode: "Payment mode",
+    date: "Date", recurring: "Recurring", note: "Note", bill: "Bill photo (optional)", save: "Save expense",
+    update: "Update expense", cash: "Cash", upi: "UPI", card: "Card", bank: "Bank", no: "No", monthly: "Every month",
+    ready: "Ready-to-eat", raw: "Raw ingredient", bev: "Beverage", none: "—",
+    today: "Today", month: "This month", budgetUsed: "Budget used", budgetNone: "No budget set",
+    savedOk: "Saved", updatedOk: "Updated", errAmount: "Enter a valid amount.", errDate: "Pick a date.", errSplit: "Split shares must add up to the amount.",
+    hTitle: "History", search: "Search note, amount, category, person, date…",
+    allCats: "All categories", allPeople: "All people", totalShown: "Shown total", trash: "Trash",
+    restore: "Restore", edit: "Edit", del: "Delete", deleted: "Moved to trash",
+    undo: "Undo", restored: "Restored", trashEmpty: "Trash is empty", emptyHist: "No expenses found.",
+    balance: "Balance", income: "Income", expenses: "Expenses",
+    byCat: "By category", byPer: "By person", trend: "Last 6 months", shareR: "Share report",
+    forecast: (v) => `Month-end forecast: ${v}`, forecastNone: "Forecast needs some days of data.",
+    alertBud80: (n) => `${n}: 80% of budget used`, alertBud100: (n) => `${n}: budget exceeded`,
+    alertNeg: "Expenses exceed income this month", dueSoon: (n, d) => `Recurring "${n}" due in ${d} day(s)`,
+    backupDue: "Backup reminder: please download a backup (none in last 7 days).",
+    rcvTitle: "Receive money (UPI request)", reason: "Reason (required)", payer: "From (optional)",
+    makeReq: "Create request & QR", needUpi: "Set a valid UPI ID in Setup first.", needReq: "Enter amount and reason.",
+    pend: "Pending requests", rcvd: "Received", markRcv: "Mark received", countInc: "Count this received money as INCOME?\n\nOK = Yes (counts in balance)\nCancel = No (record only)",
+    sharePng: "Share PNG", shareTxt: "Share text", marked: "Marked received",
+    incTitle: "Add income", src: "Source (salary, business, gift…)", incList: "Income records", saveInc: "Save income",
+    setTitle: "Setup", sname: "Family / shop name", sup: "UPI ID (for receiving payments)", fam: "Family members",
+    famNew: "New member name", addFam: "Add", budget: "Monthly budget (₹, 0 = none)", catBud: "Category budgets (₹ per month)",
+    pin: "PIN lock (4–6 digits, blank = none)", saveSet: "Save setup", setSaved: "Setup saved",
+    bkTitle: "Backup & restore", expBk: "Download backup (.json)",
+    dangerTitle: "Danger zone", emptyTrash: "Empty trash permanently", enterPin: "Enter your PIN", wrongPin: "Wrong PIN",
+    upiBad: "UPI ID format: name@bank", restoredOk: "Restored successfully",
+    lastBk: (d) => d ? `Last backup: ${d}` : "No backup yet", countedYes: "Counted as income", countedNo: "Recorded only"
+  },
+  bn: {
+    add: "যোগ", history: "ইতিহাস", reports: "রিপোর্ট", receive: "গ্রহণ", income: "আয়", setup: "সেটআপ",
+    addTitle: "খরচ যোগ করুন", amount: "পরিমাণ ₹", cat: "বিভাগ", sub: "উপ-বিভাগ", foodType: "খাবারের ধরন",
+    tag: "উপাদান", person: "ব্যক্তি", split: "কয়েকজনের মধ্যে ভাগ", mode: "পেমেন্টের ধরন",
+    date: "তারিখ", recurring: "পুনরাবৃত্ত", note: "নোট", bill: "বিলের ছবি (ঐচ্ছিক)", save: "খরচ সেভ করুন",
+    update: "আপডেট করুন", cash: "নগদ", upi: "UPI", card: "কার্ড", bank: "ব্যাংক", no: "না", monthly: "প্রতি মাসে",
+    ready: "তৈরি খাবার", raw: "কাঁচামাল", bev: "পানীয়", none: "—",
+    today: "আজ", month: "এই মাস", budgetUsed: "বাজেট ব্যবহৃত", budgetNone: "বাজেট নেই",
+    savedOk: "সেভ হয়েছে", updatedOk: "আপডেট হয়েছে", errAmount: "সঠিক পরিমাণ লিখুন।", errDate: "তারিখ বেছে নিন।", errSplit: "ভাগের যোগফল মোটের সমান হতে হবে।",
+    hTitle: "ইতিহাস", search: "নোট, পরিমাণ, বিভাগ, ব্যক্তি, তারিখ খুঁজুন…",
+    allCats: "সব বিভাগ", allPeople: "সব ব্যক্তি", totalShown: "মোট", trash: "ট্র্যাশ",
+    restore: "ফেরত", edit: "এডিট", del: "মুছুন", deleted: "ট্র্যাশে গেছে",
+    undo: "ফেরত আনুন", restored: "ফেরত আনা হয়েছে", trashEmpty: "ট্র্যাশ খালি", emptyHist: "কোনো খরচ পাওয়া যায়নি।",
+    balance: "ব্যালেন্স", income: "আয়", expenses: "খরচ",
+    byCat: "বিভাগ অনুযায়ী", byPer: "ব্যক্তি অনুযায়ী", trend: "শেষ ৬ মাস", shareR: "রিপোর্ট শেয়ার",
+    forecast: (v) => `মাস-শেষের অনুমান: ${v}`, forecastNone: "অনুমানের জন্য কিছু দিনের ডেটা দরকার।",
+    alertBud80: (n) => `${n}: বাজেটের ৮০% খরচ হয়েছে`, alertBud100: (n) => `${n}: বাজেট ছাড়িয়েছে`,
+    alertNeg: "এই মাসে খরচ আয়ের চেয়ে বেশি", dueSoon: (n, d) => `"${n}" ${d} দিনে বাকি`,
+    backupDue: "ব্যাকআপ সতর্কতা: গত ৭ দিনে ব্যাকআপ নেওয়া হয়নি।",
+    rcvTitle: "টাকা গ্রহণ (UPI অনুরোধ)", reason: "কারণ (আবশ্যক)", payer: "কার থেকে (ঐচ্ছিক)",
+    makeReq: "অনুরোধ ও QR তৈরি", needUpi: "সেটআপে সঠিক UPI ID দিন।", needReq: "পরিমাণ ও কারণ লিখুন।",
+    pend: "অপেক্ষমান অনুরোধ", rcvd: "গৃহীত", markRcv: "গৃহীত চিহ্নিত", countInc: "এই টাকাকে কি আয় হিসেবে গণ্য করবেন?\n\nOK = হ্যাঁ\nCancel = না (শুধু রেকর্ড)",
+    sharePng: "PNG শেয়ার", shareTxt: "টেক্সট শেয়ার", marked: "গৃহীত চিহ্নিত",
+    incTitle: "আয় যোগ করুন", src: "উৎস (বেতন, ব্যবসা, উপহার…)", incList: "আয়ের তালিকা", saveInc: "আয় সেভ করুন",
+    setTitle: "সেটআপ", sname: "পরিবার / দোকানের নাম", sup: "UPI ID (টাকা গ্রহণের জন্য)", fam: "পরিবারের সদস্য",
+    famNew: "নতুন সদস্যের নাম", addFam: "যোগ", budget: "মাসিক বাজেট (₹, 0 = নেই)", catBud: "বিভাগ বাজেট (₹ প্রতি মাসে)",
+    pin: "PIN লক (৪–৬ সংখ্যা, ফাঁকা = নেই)", saveSet: "সেটআপ সেভ", setSaved: "সেটআপ সেভ হয়েছে",
+    bkTitle: "ব্যাকআপ ও ফেরত", expBk: "ব্যাকআপ ডাউনলোড (.json)",
+    dangerTitle: "বিপজ্জনক অংশ", emptyTrash: "ট্র্যাশ স্থায়ীভাবে খালি", enterPin: "আপনার PIN লিখুন", wrongPin: "ভুল PIN",
+    upiBad: "UPI ID ফরম্যাট: name@bank", restoredOk: "সফলভাবে ফেরত হয়েছে",
+    lastBk: (d) => d ? `শেষ ব্যাকআপ: ${d}` : "এখনো কোনো ব্যাকআপ নেই", countedYes: "আয় হিসেবে গণ্য", countedNo: "শুধু রেকর্ড"
+  },
+  hi: {
+    add: "जोड़ें", history: "इतिहास", reports: "रिपोर्ट", receive: "प्राप्त", income: "आय", setup: "सेटअप",
+    addTitle: "खर्च जोड़ें", amount: "राशि ₹", cat: "श्रेणी", sub: "उप-श्रेणी", foodType: "भोजन का प्रकार",
+    tag: "सामग्री टैग", person: "व्यक्ति", split: "कई लोगों में बाँटें", mode: "भुगतान का तरीका",
+    date: "तारीख", recurring: "आवर्ती", note: "नोट", bill: "बिल फ़ोटो (वैकल्पिक)", save: "खर्च सेव करें",
+    update: "अपडेट करें", cash: "नकद", upi: "UPI", card: "कार्ड", bank: "बैंक", no: "नहीं", monthly: "हर महीने",
+    ready: "तैयार भोजन", raw: "कच्चा सामान", bev: "पेय", none: "—",
+    today: "आज", month: "इस महीने", budgetUsed: "बजट उपयोग", budgetNone: "बजट नहीं",
+    savedOk: "सेव हो गया", updatedOk: "अपडेट हो गया", errAmount: "सही राशि डालें।", errDate: "तारीख चुनें।", errSplit: "हिस्सों का योग राशि के बराबर होना चाहिए।",
+    hTitle: "इतिहास", search: "नोट, राशि, श्रेणी, व्यक्ति, तारीख खोजें…",
+    allCats: "सभी श्रेणी", allPeople: "सभी व्यक्ति", totalShown: "कुल", trash: "ट्रैश",
+    restore: "वापस लाएँ", edit: "एडिट", del: "हटाएँ", deleted: "ट्रैश में भेजा",
+    undo: "वापस करें", restored: "वापस लाया गया", trashEmpty: "ट्रैश खाली है", emptyHist: "कोई खर्च नहीं मिला।",
+    balance: "बैलेंस", income: "आय", expenses: "खर्च",
+    byCat: "श्रेणी अनुसार", byPer: "व्यक्ति अनुसार", trend: "पिछले 6 महीने", shareR: "रिपोर्ट साझा करें",
+    forecast: (v) => `महीने के अंत का अनुमान: ${v}`, forecastNone: "अनुमान के लिए कुछ दिनों का डेटा चाहिए।",
+    alertBud80: (n) => `${n}: बजट का 80% खर्च हुआ`, alertBud100: (n) => `${n}: बजट पार हो गया`,
+    alertNeg: "इस महीने खर्च आय से ज़्यादा है", dueSoon: (n, d) => `"${n}" ${d} दिन में देय`,
+    backupDue: "बैकअप याद दिलाना: पिछले 7 दिनों में बैकअप नहीं लिया गया।",
+    rcvTitle: "पैसे प्राप्त करें (UPI अनुरोध)", reason: "कारण (ज़रूरी)", payer: "किससे (वैकल्पिक)",
+    makeReq: "अनुरोध और QR बनाएँ", needUpi: "सेटअप में सही UPI ID डालें।", needReq: "राशि और कारण डालें।",
+    pend: "लंबित अनुरोध", rcvd: "प्राप्त", markRcv: "प्राप्त चिह्नित करें", countInc: "क्या इस राशि को आय गिनें?\n\nOK = हाँ\nCancel = नहीं (केवल रिकॉर्ड)",
+    sharePng: "PNG साझा", shareTxt: "टेक्स्ट साझा", marked: "प्राप्त चिह्नित",
+    incTitle: "आय जोड़ें", src: "स्रोत (वेतन, व्यापार, उपहार…)", incList: "आय रिकॉर्ड", saveInc: "आय सेव करें",
+    setTitle: "सेटअप", sname: "परिवार / दुकान का नाम", sup: "UPI ID (भुगतान पाने के लिए)", fam: "परिवार के सदस्य",
+    famNew: "नए सदस्य का नाम", addFam: "जोड़ें", budget: "मासिक बजट (₹, 0 = नहीं)", catBud: "श्रेणी बजट (₹ प्रति माह)",
+    pin: "PIN लॉक (4–6 अंक, खाली = नहीं)", saveSet: "सेटअप सेव करें", setSaved: "सेटअप सेव हुआ",
+    bkTitle: "बैकअप और रिस्टोर", expBk: "बैकअप डाउनलोड (.json)",
+    dangerTitle: "खतरे वाला क्षेत्र", emptyTrash: "ट्रैश स्थायी रूप से खाली करें", enterPin: "अपना PIN डालें", wrongPin: "गलत PIN",
+    upiBad: "UPI ID प्रारूप: name@bank", restoredOk: "सफलतापूर्वक रिस्टोर हुआ",
+    lastBk: (d) => d ? `आखिरी बैकअप: ${d}` : "अभी तक कोई बैकअप नहीं", countedYes: "आय में गिना", countedNo: "केवल रिकॉर्ड"
+  }
+};
+let lang = localStorage.getItem("km_lang") || "en";
+const T = (k, ...a) => { const v = (I18N[lang] || I18N.en)[k] ?? I18N.en[k] ?? k; return typeof v === "function" ? v(...a) : v; };
+
+const DEFAULT_CATS = [
+  { id: "food", name: "Food & Groceries", subs: [{ id: "ready", name: "Ready-to-eat" }, { id: "raw", name: "Raw ingredient" }, { id: "bev", name: "Beverage" }] },
+  { id: "home", name: "Home & Household", subs: [{ id: "decor", name: "Decor" }, { id: "constr", name: "Construction & Repair" }, { id: "furn", name: "Furnishing & Appliances" }, { id: "clean", name: "Cleaning & Maintenance" }] },
+  { id: "bills", name: "Bills & Utilities", subs: [{ id: "elec", name: "Electricity" }, { id: "water", name: "Water" }, { id: "gas", name: "Gas" }, { id: "net", name: "Internet" }, { id: "rent", name: "Rent" }, { id: "mobile", name: "Mobile" }] },
+  { id: "edu", name: "Education & Kids", subs: [{ id: "fees", name: "School fees" }, { id: "tuition", name: "Tuition" }, { id: "books", name: "Books & Stationery" }, { id: "uniform", name: "Uniform" }, { id: "act", name: "Activities" }] },
+  { id: "fuel", name: "Fuel & Transport", subs: [] },
+  { id: "health", name: "Health & Personal care", subs: [] },
+  { id: "shop", name: "Shopping", subs: [] },
+  { id: "other", name: "Other", subs: [] }
+];
+const DEFAULT_SETTINGS = {
+  shopName: "Our Family", upi: "", pinHash: null,
+  family: [{ id: "common", name: "Common" }, { id: "papa", name: "Papa" }, { id: "mummy", name: "Mummy" }],
+  categories: DEFAULT_CATS,
+  budgets: { overall: 0, byCategory: {} },
+  lastBackupAt: null, recurring: []
+};
+const rawSettings = safeJSON("km_settings", {});
+let settings = Object.assign({}, DEFAULT_SETTINGS, rawSettings, {
+  budgets: Object.assign({ overall: 0, byCategory: {} }, rawSettings.budgets || {})
+});
+let expenses = safeJSON("km_expenses", []);
+let income   = safeJSON("km_income", []);
+let requests = safeJSON("km_requests", []);
+let curMonth = todayISO().slice(0, 7);
+let curMode = "cash";
+let editingId = null;
+let pendingUndo = null;
+let activeReqId = null;
+
+function persist() {
+  localStorage.setItem("km_settings", JSON.stringify(settings));
+  localStorage.setItem("km_expenses", JSON.stringify(expenses));
+  localStorage.setItem("km_income", JSON.stringify(income));
+  localStorage.setItem("km_requests", JSON.stringify(requests));
+}
+
+async function hashPin(p) {
+  const b = new TextEncoder().encode("km|" + p);
+  const d = await crypto.subtle.digest("SHA-256", b);
+  return [...new Uint8Array(d)].map((x) => x.toString(16).padStart(2, "0")).join("");
+}
+function checkLock() {
+  if (!settings.pinHash) return;
+  $("lockMsg").textContent = T("enterPin");
+  $("lock").classList.remove("hidden");
+  $("lockPin").value = "";
+  $("lockPin").focus();
+}
+$("btnUnlock").addEventListener("click", async () => {
+  const h = await hashPin($("lockPin").value.trim());
+  if (h === settings.pinHash) $("lock").classList.add("hidden");
+  else { $("lockMsg").textContent = T("wrongPin"); $("lockPin").value = ""; }
+});
+$("lockPin").addEventListener("keydown", (e) => { if (e.key === "Enter") $("btnUnlock").click(); });
+
+function showTab(name) {
+  if (name !== "add" && editingId) {
+    editingId = null;
+    $("btnSave").textContent = T("save");
+    toast("Edit cancelled");
+  }
+  document.querySelectorAll(".tab").forEach((b) => b.classList.toggle("on", b.dataset.tab === name));
+  ["add", "history", "reports", "receive", "income", "setup"].forEach((t) => $("v-" + t).classList.toggle("hidden", t !== name));
+  if (name === "history") renderHistory();
+  if (name === "reports") renderReports();
+  if (name === "receive") renderReceive();
+  if (name === "income") renderIncome();
+  if (name === "setup") fillSetup();
+  if (name === "add") { renderAddSummary(); renderRecent(); }
+}
+document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.querySelectorAll(".tab").forEach((b) => (b.textContent = T(b.dataset.tab)));
+  $("t-add").textContent = T("addTitle");
+  $("l-cat").textContent = T("cat"); $("l-sub").textContent = T("sub");
+  $("l-ftype").textContent = T("foodType"); $("l-tag").textContent = T("tag");
+  $("l-person").textContent = T("person"); $("l-split").textContent = T("split");
+  $("l-mode").textContent = T("mode"); $("l-date").textContent = T("date");
+  $("l-rec").textContent = T("recurring"); $("l-note").textContent = T("note");
+  $("l-bill").textContent = T("bill"); $("btnSave").textContent = editingId ? T("update") : T("save");
+  $("aAmount").placeholder = T("amount"); $("aPerson").title = T("person");
+  document.querySelectorAll("#modeSeg button").forEach((b) => (b.textContent = T(b.dataset.m)));
+  $("aRec").options[0].text = T("no"); $("aRec").options[1].text = T("monthly");
+  $("aFood").options[0].text = T("ready"); $("aFood").options[1].text = T("raw"); $("aFood").options[2].text = T("bev");
+  $("t-hist").textContent = T("hTitle"); $("hSearch").placeholder = T("search");
+  $("t-recv").textContent = T("rcvTitle"); $("rReason").placeholder = T("reason"); $("rPayer").placeholder = T("payer");
+  $("btnMakeReq").textContent = T("makeReq"); $("t-pend").textContent = T("pend"); $("t-rcvd").textContent = T("rcvd");
+  $("btnReqPng").textContent = T("sharePng"); $("btnReqTxt").textContent = T("shareTxt");
+  $("t-inc").textContent = T("incTitle"); $("iSource").placeholder = T("src"); $("btnSaveInc").textContent = T("saveInc");
+  $("t-incl").textContent = T("incList");
+  $("t-set").textContent = T("setTitle"); $("l-sname").textContent = T("sname"); $("l-sup").textContent = T("sup");
+  $("l-fam").textContent = T("fam"); $("famNew").placeholder = T("famNew"); $("btnAddFam").textContent = T("addFam");
+  $("l-budget").textContent = T("budget"); $("l-catbud").textContent = T("catBud");
+  $("l-pin").textContent = T("pin"); $("btnSaveSet").textContent = T("saveSet");
+  $("t-bk").textContent = T("bkTitle"); $("btnExport").textContent = T("expBk");
+  $("t-danger").textContent = T("dangerTitle"); $("btnEmptyTrash").textContent = T("emptyTrash");
+  $("btnTrash").textContent = T("trash");
+  $("langSel").value = lang;
+  $("t-trend").textContent = T("trend");
+  $("t-bycat").textContent = T("byCat"); $("t-byper").textContent = T("byPer"); $("t-share").textContent = T("shareR");
+  renderAll();
+}
+$("langSel").addEventListener("change", (e) => { lang = e.target.value; localStorage.setItem("km_lang", lang); applyLang(); });
+$("btnHide").addEventListener("click", () => { hideAmounts = !hideAmounts; renderAll(); });
+
+function renderAll() {
+  renderAddSummary(); renderRecent();
+  if (!$("v-history").classList.contains("hidden")) renderHistory();
+  if (!$("v-reports").classList.contains("hidden")) renderReports();
+  if (!$("v-receive").classList.contains("hidden")) renderReceive();
+  if (!$("v-income").classList.contains("hidden")) renderIncome();
+  renderBanners();
+}
+
+const catName = (id) => (settings.categories.find((c) => c.id === id) || { name: "Uncategorised" }).name;
+const personName = (id) => (settings.family.find((p) => p.id === id) || { name: "—" }).name;
+
+function fillCategoryDropdowns() {
+  const cats = settings.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
+  $("aCat").innerHTML = cats;
+  $("hCat").innerHTML = `<option value="">${esc(T("allCats"))}</option>` + cats;
+  fillSubs();
+  fillPersonDropdowns();
+}
+function fillSubs() {
+  const cat = settings.categories.find((c) => c.id === $("aCat").value) || settings.categories[0];
+  $("aSub").innerHTML = (cat.subs.length ? cat.subs : [{ id: "", name: T("none") }])
+    .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
+  $("foodBox").classList.toggle("hidden", cat.id !== "food");
+}
+function fillPersonDropdowns() {
+  const opts = settings.family.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
+  $("aPerson").innerHTML = opts;
+  $("iPerson").innerHTML = opts;
+  $("hPerson").innerHTML = `<option value="">${esc(T("allPeople"))}</option>` + opts;
+  buildSplitBox();
+}
+$("aCat").addEventListener("change", fillSubs);
+
+function buildSplitBox() {
+  const box = $("splitBox");
+  box.innerHTML = settings.family.map((p) => `
+    <div class="row" style="margin-top:4px">
+      <label style="flex:0 0 40%;display:flex;gap:6px;align-items:center;font-size:.9rem">
+        <input type="checkbox" class="sp-on" data-id="${esc(p.id)}" style="width:auto" /> ${esc(p.name)}</label>
+      <input type="number" class="sp-amt" data-id="${esc(p.id)}" min="0" step="0.01" placeholder="₹" />
+    </div>`).join("") + `<button type="button" class="btn2 btn-s" id="btnEqual" style="margin-top:6px">Split equally</button>`;
+  $("btnEqual").addEventListener("click", splitEqually);
+}
+function splitEqually() {
+  const total = toP($("aAmount").value);
+  const picked = [...document.querySelectorAll(".sp-on:checked")].map((c) => c.dataset.id);
+  if (!picked.length || !(total > 0)) return toast(T("errSplit"));
+  const base = Math.floor(total / picked.length), rem = total - base * picked.length;
+  picked.forEach((id, i) => {
+    const inp = document.querySelector(`.sp-amt[data-id="${id}"]`);
+    inp.value = ((base + (i === picked.length - 1 ? rem : 0)) / 100).toFixed(2);
+  });
+}
+$("aSplitOn").addEventListener("change", () => {
+  $("splitBox").classList.toggle("hidden", !$("aSplitOn").checked);
+  $("aPerson").disabled = $("aSplitOn").checked;
+});
+$("modeSeg").addEventListener("click", (e) => {
+  const b = e.target.closest("button"); if (!b) return;
+  curMode = b.dataset.m;
+  document.querySelectorAll("#modeSeg button").forEach((x) => x.classList.toggle("on", x === b));
+});
+
+function readSplit(totalP) {
+  if (!$("aSplitOn").checked) return [{ personId: $("aPerson").value, shareP: totalP }];
+  const parts = [];
+  document.querySelectorAll(".sp-on:checked").forEach((c) => {
+    const shareP = toP(document.querySelector(`.sp-amt[data-id="${c.dataset.id}"]`).value);
+    if (shareP > 0) parts.push({ personId: c.dataset.id, shareP });
+  });
+  const sum = parts.reduce((s, p) => s + p.shareP, 0);
+  if (!parts.length || sum !== totalP) return null;
+  return parts;
+}
+function renderAddSummary() {
+  const today = todayISO();
+  const live = expenses.filter((e) => !e.deleted);
+  const todayTot = live.filter((e) => e.date === today).reduce((s, e) => s + e.amountP, 0);
+  const monthTot = live.filter((e) => monthOf(e.date) === monthOf(today)).reduce((s, e) => s + e.amountP, 0);
+  const budget = settings.budgets.overall;
+  const pct = budget ? Math.round((monthTot / toP(budget)) * 100) : null;
+  $("addSum").innerHTML = `
+    <div><span class="muted">${T("today")}</span><b>${fmt(todayTot)}</b></div>
+    <div><span class="muted">${T("month")}</span><b>${fmt(monthTot)}</b></div>
+    <div><span class="muted">${T("budgetUsed")}</span><b>${pct === null ? T("budgetNone") : pct + "%"}</b></div>`;
+}
+function renderRecent() {
+  const recent = expenses.filter((e) => !e.deleted).slice(-6).reverse();
+  const seen = new Set();
+  const chips = recent.filter((e) => { const k = e.note || catName(e.categoryId); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
+  $("recentChips").innerHTML = chips.map((e) =>
+    `<button type="button" class="chip" data-rep="${esc(e.id)}">${esc(e.note || catName(e.categoryId))} ${fmt(e.amountP)}</button>`).join("");
+  $("recentChips").querySelectorAll("[data-rep]").forEach((b) => b.addEventListener("click", () => {
+    const e = expenses.find((x) => x.id === b.dataset.rep); if (!e) return;
+    $("aAmount").value = (e.amountP / 100).toString();
+    $("aCat").value = e.categoryId; fillSubs(); $("aSub").value = e.subId || "";
+    $("aNote").value = e.note || "";
+  }));
+}
+
+function openDb() {
+  return new Promise((res, rej) => {
+    const r = indexedDB.open("kharchamate", 1);
+    r.onupgradeneeded = () => r.result.createObjectStore("bills");
+    r.onsuccess = () => res(r.result); r.onerror = () => rej(r.error);
+  });
+}
+async function saveBillImage(file) {
+  const img = new Image(); const url = URL.createObjectURL(file);
+  await new Promise((res, rej) => { img.onload = res; img.onerror = rej; img.src = url; });
+  const scale = Math.min(1, 900 / Math.max(img.width, img.height));
+  const c = document.createElement("canvas"); c.width = img.width * scale; c.height = img.height * scale;
+  c.getContext("2d").drawImage(img, 0, 0, c.width, c.height);
+  URL.revokeObjectURL(url);
+  const blob = await new Promise((r) => c.toBlob(r, "image/jpeg", 0.7));
+  const key = uid();
+  const db = await openDb();
+  await new Promise((res, rej) => { const tx = db.transaction("bills", "readwrite"); tx.objectStore("bills").put(blob, key); tx.oncomplete = res; tx.onerror = rej; });
+  return key;
+}
+async function getBillBlob(key) {
+  const db = await openDb();
+  return new Promise((res) => { const r = db.transaction("bills").objectStore("bills").get(key); r.onsuccess = () => res(r.result || null); r.onerror = () => res(null); });
+}
+
+async function handleSaveExpense() {
+  const totalP = toP($("aAmount").value);
+  if (!(totalP > 0)) return toast(T("errAmount"));
+  const date = $("aDate").value; if (!date) return toast(T("errDate"));
+  const split = readSplit(totalP);
+  if (!split) return toast(T("errSplit"));
+  const cat = settings.categories.find((c) => c.id === $("aCat").value);
+  const isFood = !!cat && cat.id === "food";
+  const rec = $("aRec").value === "monthly";
+
+  let billKey = null;
+  const file = $("aBill").files[0];
+  if (file) billKey = await saveBillImage(file);
+
+  const fields = {
+    amountP: totalP, date, mode: curMode,
+    categoryId: cat ? cat.id : "other", subId: $("aSub").value || null,
+    foodType: isFood ? $("aFood").value : null,
+    ingredientTag: isFood && $("aFood").value === "raw" ? ($("aTag").value || null) : null,
+    split, note: $("aNote").value.trim().slice(0, 200)
+  };
+
+  if (editingId) {
+    const old = expenses.find((x) => x.id === editingId);
+    if (old) {
+      Object.assign(old, fields, { updatedAt: Date.now() });
+      if (billKey) old.billKey = billKey;
+    }
+    editingId = null;
+    $("btnSave").textContent = T("save");
+    persist();
+    toast(T("updatedOk"));
+  } else {
+    const recurringId = rec ? uid() : null;
+    const e = { id: uid(), ...fields, billKey, recurringId, deleted: false, deletedAt: null, createdAt: Date.now() };
+    expenses.push(e);
+    if (rec) settings.recurring.push({ id: recurringId, template: { ...e, id: null }, lastMonth: monthOf(date) });
+    persist();
+    toast(T("savedOk"));
+  }
+
+  $("aAmount").value = ""; $("aNote").value = ""; $("aBill").value = "";
+  $("aSplitOn").checked = false; $("splitBox").classList.add("hidden"); $("aPerson").disabled = false;
+  document.querySelectorAll(".sp-amt").forEach((i) => (i.value = ""));
+  renderAll();
+}
+$("btnSave").addEventListener("click", handleSaveExpense);
+$("aAmount").addEventListener("keydown", (e) => { if (e.key === "Enter") $("aNote").focus(); });
+$("aNote").addEventListener("keydown", (e) => { if (e.key === "Enter") handleSaveExpense(); });
+
+function filteredExpenses() {
+  const q = $("hSearch").value.trim().toLowerCase();
+  const cat = $("hCat").value, per = $("hPerson").value, from = $("hFrom").value, to = $("hTo").value;
+  return expenses.filter((e) => !e.deleted).filter((e) => {
+    if (cat && e.categoryId !== cat) return false;
+    if (per && !e.split.some((s) => s.personId === per)) return false;
+    if (from && e.date < from) return false;
+    if (to && e.date > to) return false;
+    if (!q) return true;
+    const hay = [e.note, catName(e.categoryId), fmtNum(e.amountP), e.date, e.split.map((s) => personName(s.personId)).join(" ")].join(" ").toLowerCase();
+    return hay.includes(q);
+  }).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
+}
+function renderHistory() {
+  const list = filteredExpenses();
+  const tot = list.reduce((s, e) => s + e.amountP, 0);
+  $("hTotal").innerHTML = `${esc(T("totalShown"))}: ${fmt(tot)} (${list.length})`;
+  $("hList").innerHTML = list.length ? list.map((e) => `
+    <div class="item">
+      <div><strong>${esc(catName(e.categoryId))}</strong>${e.foodType ? ` · <span class="muted">${esc(T(e.foodType))}${e.ingredientTag ? " / " + esc(e.ingredientTag) : ""}</span>` : ""}<br/>
+        <span class="muted">${esc(e.date)} · ${esc(e.split.map((s) => personName(s.personId)).join(", "))} · ${esc(T(e.mode))}${e.note ? " · " + esc(e.note) : ""}${e.billKey ? " · 📎" : ""}</span></div>
+      <div style="text-align:right"><strong>${fmt(e.amountP)}</strong><br/>
+        <button class="btn2 btn-s" data-edit="${esc(e.id)}">${T("edit")}</button>
+        <button class="btnd btn-s" data-del="${esc(e.id)}">${T("del")}</button></div>
+    </div>`).join("") : `<p class="muted">${T("emptyHist")}</p>`;
+  $("hList").querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => moveToTrash(b.dataset.del)));
+  $("hList").querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => editExpense(b.dataset.edit)));
+}
+["hSearch", "hCat", "hPerson", "hFrom", "hTo"].forEach((id) => $(id).addEventListener("input", renderHistory));
+
+function moveToTrash(id) {
+  const e = expenses.find((x) => x.id === id); if (!e) return;
+  e.deleted = true; e.deletedAt = Date.now(); persist();
+  showUndo(id); renderAll();
+}
+function showUndo(id) {
+  clearTimeout(pendingUndo);
+  const t = $("toast");
+  t.innerHTML = `${T("deleted")} <button type="button" class="chip" id="undoBtn" style="width:auto;margin-left:6px">${T("undo")}</button>`;
+  t.style.display = "block";
+  const b = $("undoBtn"); if (b) b.addEventListener("click", () => restoreExpense(id));
+  pendingUndo = setTimeout(() => (t.style.display = "none"), 5000);
+}
+function restoreExpense(id) {
+  const e = expenses.find((x) => x.id === id); if (!e) return;
+  e.deleted = false; e.deletedAt = null; persist();
+  $("toast").style.display = "none";
+  toast(T("restored")); renderAll();
+}
+function renderTrash() {
+  const box = $("trashBox");
+  const items = expenses.filter((e) => e.deleted).sort((a, b) => b.deletedAt - a.deletedAt);
+  box.innerHTML = items.length ? items.map((e) => `
+    <div class="item"><div>${esc(e.date)} · ${esc(catName(e.categoryId))} · ${esc(e.note || "")}</div>
+      <div><strong>${fmt(e.amountP)}</strong> <button class="btn2 btn-s" data-rst="${esc(e.id)}">${T("restore")}</button></div></div>`).join("")
+    : `<p class="muted">${T("trashEmpty")}</p>`;
+  box.querySelectorAll("[data-rst]").forEach((b) => b.addEventListener("click", () => restoreExpense(b.dataset.rst)));
+}
+$("btnTrash").addEventListener("click", () => { $("trashBox").classList.toggle("hidden"); renderTrash(); });
+
+function editExpense(id) {
+  const e = expenses.find((x) => x.id === id); if (!e) return;
+  editingId = id;
+  showTab("add");
+  editingId = id;
+  $("aAmount").value = (e.amountP / 100).toString();
+  $("aDate").value = e.date; $("aNote").value = e.note || "";
+  $("aCat").value = e.categoryId; fillSubs(); $("aSub").value = e.subId || "";
+  if (e.foodType) $("aFood").value = e.foodType;
+  $("aTag").value = e.ingredientTag || "";
+  curMode = e.mode;
+  document.querySelectorAll("#modeSeg button").forEach((x) => x.classList.toggle("on", x.dataset.m === e.mode));
+  if (e.split.length > 1) {
+    $("aSplitOn").checked = true; $("splitBox").classList.remove("hidden"); $("aPerson").disabled = true;
+    e.split.forEach((s) => {
+      const c = document.querySelector(`.sp-on[data-id="${s.personId}"]`); if (c) c.checked = true;
+      const a = document.querySelector(`.sp-amt[data-id="${s.personId}"]`); if (a) a.value = (s.shareP / 100).toFixed(2);
+    });
+  } else { $("aPerson").value = e.split[0].personId; }
+  $("btnSave").textContent = T("update");
+}
+
+function monthExpenses(ym) { return expenses.filter((e) => !e.deleted && monthOf(e.date) === ym); }
+function monthIncomeTotal(ym) {
+  const manual = income.filter((i) => monthOf(i.date) === ym).reduce((s, i) => s + i.amountP, 0);
+  const counted = requests.filter((r) => r.status === "received" && r.countAsIncome && monthOf(r.date) === ym).reduce((s, r) => s + r.amountP, 0);
+  return { manual, counted, total: manual + counted };
+}
+function renderReports() {
+  $("mLabel").textContent = curMonth;
+  const list = monthExpenses(curMonth);
+  const exp = list.reduce((s, e) => s + e.amountP, 0);
+  const inc = monthIncomeTotal(curMonth).total;
+  const bal = inc - exp;
+  $("rSum").innerHTML = `
+    <div><span class="muted">${T("income")}</span><b>${fmt(inc)}</b></div>
+    <div><span class="muted">${T("expenses")}</span><b>${fmt(exp)}</b></div>
+    <div><span class="muted">${T("balance")}</span><b style="color:${bal < 0 ? "var(--d)" : "var(--g)"}">${fmt(bal)}</b></div>`;
+  $("rBanner").innerHTML = bal < 0 ? `<div class="alert d">${T("alertNeg")}</div>` : "";
+
+  const byCat = {}, byPer = {};
+  list.forEach((e) => {
+    byCat[e.categoryId] = (byCat[e.categoryId] || 0) + e.amountP;
+    e.split.forEach((s) => (byPer[s.personId] = (byPer[s.personId] || 0) + s.shareP));
+  });
+  const budgetOverall = toP(settings.budgets.overall || 0);
+  const row = (label, val, cap) => {
+    const pct = cap ? Math.min(100, Math.round((val / cap) * 100)) : 0;
+    const cls = cap && val > cap ? "over" : cap && pct >= 80 ? "warn" : "";
+    return `<div class="item" style="display:block"><div style="display:flex;justify-content:space-between"><span>${esc(label)}</span><strong>${fmt(val)}${cap ? " / " + fmt(cap) : ""}</strong></div>
+      ${cap ? `<div class="bar ${cls}"><i style="width:${pct}%"></i></div>` : ""}</div>`;
+  };
+  const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
+  $("rCat").innerHTML = cats.length ? cats.map(([id, v]) => row(catName(id), v, toP((settings.budgets.byCategory || {})[id] || 0))).join("") : `<p class="muted">${T("emptyHist")}</p>`;
+  $("rPer").innerHTML = Object.entries(byPer).length ? Object.entries(byPer).map(([id, v]) => row(personName(id), v, 0)).join("") : `<p class="muted">${T("emptyHist")}</p>`;
+
+  const alerts = [];
+  if (budgetOverall) {
+    const pct = (exp / budgetOverall) * 100;
+    if (pct >= 100) alerts.push(`<div class="alert d">${T("alertBud100", T("month"))}</div>`);
+    else if (pct >= 80) alerts.push(`<div class="alert w">${T("alertBud80", T("month"))}</div>`);
+  }
+  cats.forEach(([id, v]) => {
+    const cap = toP((settings.budgets.byCategory || {})[id] || 0);
+    if (cap && v >= cap) alerts.push(`<div class="alert d">${T("alertBud100", esc(catName(id)))}</div>`);
+    else if (cap && v >= cap * 0.8) alerts.push(`<div class="alert w">${T("alertBud80", esc(catName(id)))}</div>`);
+  });
+  $("rBanner").innerHTML += alerts.join("");
+
+  const months = [5, 4, 3, 2, 1, 0].map((n) => addMonths(curMonth, -n));
+  const vals = months.map((m) => monthExpenses(m).reduce((s, e) => s + e.amountP, 0));
+  const max = Math.max(1, ...vals);
+  $("rTrend").innerHTML = months.map((m, i) => `<div class="item" style="display:block;padding:4px 0">
+    <div style="display:flex;justify-content:space-between"><span>${m}</span><strong>${fmt(vals[i])}</strong></div>
+    <div class="bar"><i style="width:${Math.round((vals[i] / max) * 100)}%"></i></div></div>`).join("");
+
+  const isCurrent = curMonth === todayISO().slice(0, 7);
+  if (isCurrent && exp > 0) {
+    const day = Number(todayISO().slice(8, 10));
+    const proj = Math.round((exp / day) * daysInMonth(curMonth));
+    $("rForecast").textContent = T("forecast", "₹" + fmtNum(proj));
+  } else { $("rForecast").textContent = T("forecastNone"); }
+}
+$("mPrev").addEventListener("click", () => { curMonth = addMonths(curMonth, -1); renderReports(); });
+$("mNext").addEventListener("click", () => { curMonth = addMonths(curMonth, 1); renderReports(); });
+
+function buildReportText() {
+  const list = monthExpenses(curMonth);
+  const exp = list.reduce((s, e) => s + e.amountP, 0);
+  const inc = monthIncomeTotal(curMonth).total;
+  const lines = [`*${settings.shopName} — ${curMonth}*`, `Income: ₹${fmtNum(inc)}`, `Expenses: ₹${fmtNum(exp)}`, `Balance: ₹${fmtNum(inc - exp)}`, "", "*By category*"];
+  const byCat = {}; list.forEach((e) => (byCat[e.categoryId] = (byCat[e.categoryId] || 0) + e.amountP));
+  Object.entries(byCat).sort((a, b) => b[1] - a[1]).forEach(([id, v]) => lines.push(`• ${catName(id)}: ₹${fmtNum(v)}`));
+  return lines.join("\n");
+}
+function drawReportCanvas() {
+  const list = monthExpenses(curMonth);
+  const byCat = {}; list.forEach((e) => (byCat[e.categoryId] = (byCat[e.categoryId] || 0) + e.amountP));
+  const rows = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([id, v]) => ({ label: catName(id), v }));
+  const exp = list.reduce((s, e) => s + e.amountP, 0);
+  const inc = monthIncomeTotal(curMonth).total;
+  const bal = inc - exp;
+  const W = 640, pad = 30, rowH = 40, H = 240 + rows.length * rowH + 60;
+  const c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
+  const x = c.getContext("2d"); x.scale(2, 2);
+  x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
+  x.fillStyle = "#0f766e"; x.fillRect(0, 0, W, 90);
+  x.fillStyle = "#fff"; x.font = "800 26px system-ui"; x.textAlign = "center"; x.fillText(settings.shopName, W / 2, 42);
+  x.font = "500 16px system-ui"; x.fillText(`Monthly report · ${curMonth}`, W / 2, 68);
+  x.textAlign = "left"; x.fillStyle = "#0f172a"; x.font = "700 18px system-ui";
+  x.fillText(`Income ₹${fmtNum(inc)}   Expenses ₹${fmtNum(exp)}   Balance ₹${fmtNum(bal)}`, pad, 130);
+  let y = 170;
+  const max = Math.max(1, ...rows.map((r) => r.v));
+  rows.forEach((r) => {
+    x.fillStyle = "#334155"; x.font = "600 16px system-ui"; x.fillText(r.label, pad, y);
+    x.textAlign = "right"; x.fillText("₹" + fmtNum(r.v), W - pad, y); x.textAlign = "left";
+    x.fillStyle = "#e2e8f0"; x.fillRect(pad, y + 8, W - pad * 2, 8);
+    x.fillStyle = "#0f766e"; x.fillRect(pad, y + 8, (W - pad * 2) * (r.v / max), 8);
+    y += rowH;
+  });
+  return c;
+}
+function download(blob, name) {
+  const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = name; a.click();
+  setTimeout(() => URL.revokeObjectURL(a.href), 10000);
+}
+async function shareFile(blob, name, type, text) {
+  const file = new File([blob], name, { type });
+  if (navigator.canShare && navigator.canShare({ files: [file] })) {
+    try { await navigator.share({ files: [file], title: settings.shopName, text }); return; }
+    catch (err) { if (err && err.name === "AbortError") return; }
+  }
+  download(blob, name);
+  toast("Downloaded. Attach it in WhatsApp.");
+}
+$("btnPng").addEventListener("click", async () => {
+  const c = drawReportCanvas();
+  const blob = await new Promise((r) => c.toBlob(r, "image/png"));
+  shareFile(blob, `report-${curMonth}.png`, "image/png", `KharchaMate ${curMonth}`);
+});
+$("btnPdf").addEventListener("click", async () => {
+  const c = drawReportCanvas();
+  const jpg = atob(c.toDataURL("image/jpeg", 0.92).split(",")[1]);
+  const bytes = Uint8Array.from(jpg, (ch) => ch.charCodeAt(0));
+  const ptW = 460, ptH = Math.round((c.height / c.width) * ptW), enc = new TextEncoder(), parts = [], offs = [0];
+  let len = 0; const push = (s) => { const b = typeof s === "string" ? enc.encode(s) : s; parts.push(b); len += b.length; };
+  push("%PDF-1.4\n");
+  offs.push(len); push("1 0 obj\n<< /Type /Catalog /Pages 2 0 R >>\nendobj\n");
+  offs.push(len); push("2 0 obj\n<< /Type /Pages /Kids [3 0 R] /Count 1 >>\nendobj\n");
+  offs.push(len); push(`3 0 obj\n<< /Type /Page /Parent 2 0 R /MediaBox [0 0 ${ptW} ${ptH}] /Resources << /XObject << /Im0 4 0 R >> >> /Contents 5 0 R >>\nendobj\n`);
+  offs.push(len); push(`4 0 obj\n<< /Type /XObject /Subtype /Image /Width ${c.width} /Height ${c.height} /ColorSpace /DeviceRGB /BitsPerComponent 8 /Filter /DCTDecode /Length ${bytes.length} >>\nstream\n`);
+  push(bytes); push("\nendstream\nendobj\n");
+  const cs = `q\n${ptW} 0 0 ${ptH} 0 0 cm\n/Im0 Do\nQ\n`;
+  offs.push(len); push(`5 0 obj\n<< /Length ${cs.length} >>\nstream\n${cs}endstream\nendobj\n`);
+  const xref = len; push(`xref\n0 ${offs.length}\n0000000000 65535 f \n`);
+  for (let i = 1; i < offs.length; i++) push(String(offs[i]).padStart(10, "0") + " 00000 n \n");
+  push(`trailer\n<< /Size ${offs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
+  shareFile(new Blob(parts, { type: "application/pdf" }), `report-${curMonth}.pdf`, "application/pdf", `KharchaMate ${curMonth}`);
+});
+$("btnTxt").addEventListener("click", () => {
+  const text = buildReportText();
+  if (navigator.share) navigator.share({ text, title: settings.shopName }).catch(() => {});
+  else window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+});
+
+function upiUri(amountP, reason) {
+  return `upi://pay?pa=${encodeURIComponent(settings.upi)}&pn=${encodeURIComponent(settings.shopName)}&am=${(amountP / 100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(reason)}`;
+}
+$("btnMakeReq").addEventListener("click", () => {
+  if (!UPI_RE.test(settings.upi || "")) return toast(T("needUpi"));
+  const amountP = toP($("rAmount").value), reason = $("rReason").value.trim();
+  if (!(amountP > 0) || !reason) return toast(T("needReq"));
+  const r = { id: uid(), amountP, reason, payerName: $("rPayer").value.trim(), date: todayISO(), status: "pending", countAsIncome: false, createdAt: Date.now() };
+  requests.push(r); persist();
+  activeReqId = r.id;
+  $("qrBox").innerHTML = "";
+  new QRCode($("qrBox"), { text: upiUri(amountP, reason), width: 200, height: 200 });
+  $("reqActions").classList.remove("hidden");
+  $("rAmount").value = ""; $("rReason").value = ""; $("rPayer").value = "";
+  renderReceive();
+});
+$("rAmount").addEventListener("keydown", (e) => { if (e.key === "Enter") $("rReason").focus(); });
+function reqText(r) {
+  return `Payment request: ₹${fmtNum(r.amountP)}\nFor: ${r.reason}${r.payerName ? "\nFrom: " + r.payerName : ""}\nUPI ID: ${settings.upi}`;
+}
+$("btnReqTxt").addEventListener("click", () => {
+  const r = requests.find((x) => x.id === activeReqId); if (!r) return;
+  window.open("https://wa.me/?text=" + encodeURIComponent(reqText(r)), "_blank", "noopener");
+});
+$("btnReqPng").addEventListener("click", async () => {
+  const r = requests.find((x) => x.id === activeReqId); if (!r) return;
+  const canvas = document.createElement("canvas"); canvas.width = 640; canvas.height = 820;
+  const x = canvas.getContext("2d");
+  x.fillStyle = "#fff"; x.fillRect(0, 0, 640, 820);
+  x.fillStyle = "#0f766e"; x.fillRect(0, 0, 640, 110);
+  x.fillStyle = "#fff"; x.textAlign = "center"; x.font = "800 28px system-ui"; x.fillText("Payment Request", 320, 50);
+  x.font = "500 16px system-ui"; x.fillText(settings.shopName, 320, 80);
+  x.fillStyle = "#0f172a"; x.font = "800 34px system-ui"; x.fillText(`₹${fmtNum(r.amountP)}`, 320, 160);
+  x.font = "600 18px system-ui"; x.fillStyle = "#334155"; x.fillText(r.reason, 320, 196);
+  const qrSrc = $("qrBox").querySelector("canvas");
+  if (qrSrc) x.drawImage(qrSrc, 220, 230, 200, 200);
+  x.font = "600 16px system-ui"; x.fillStyle = "#475569";
+  x.fillText("Scan with any UPI app", 320, 470);
+  x.fillText(`UPI ID: ${settings.upi}`, 320, 500);
+  const blob = await new Promise((res) => canvas.toBlob(res, "image/png"));
+  shareFile(blob, `request-${r.date}.png`, "image/png", reqText(r));
+});
+function renderReceive() {
+  const pend = requests.filter((r) => r.status === "pending");
+  const rcv = requests.filter((r) => r.status === "received").slice(-20).reverse();
+  $("pending").innerHTML = pend.length ? pend.map((r) => `
+    <div class="item"><div>${esc(r.reason)}<br/><span class="muted">${esc(r.payerName || "")} · ${esc(r.date)}</span></div>
+    <div style="text-align:right"><strong>${fmt(r.amountP)}</strong><br/>
+      <button class="btn btns btn-s" data-mark="${esc(r.id)}">${T("markRcv")}</button></div></div>`).join("")
+    : `<p class="muted">${T("emptyHist")}</p>`;
+  $("pending").querySelectorAll("[data-mark]").forEach((b) => b.addEventListener("click", () => markReceived(b.dataset.mark)));
+  $("received").innerHTML = rcv.length ? rcv.map((r) => `
+    <div class="item"><div>${esc(r.reason)}<br/><span class="muted">${esc(r.date)} · ${r.countAsIncome ? T("countedYes") : T("countedNo")}</span></div>
+    <strong>${fmt(r.amountP)}</strong></div>`).join("") : "";
+}
+function markReceived(id) {
+  const r = requests.find((x) => x.id === id); if (!r) return;
+  r.countAsIncome = confirm(T("countInc"));
+  r.status = "received"; r.receivedAt = Date.now(); persist();
+  toast(T("marked")); renderReceive(); renderReports();
+}
+
+$("btnSaveInc").addEventListener("click", () => {
+  const amountP = toP($("iAmount").value);
+  if (!(amountP > 0)) return toast(T("errAmount"));
+  income.push({ id: uid(), amountP, source: $("iSource").value.trim() || "Income", date: $("iDate").value || todayISO(), personId: $("iPerson").value });
+  persist(); $("iAmount").value = ""; $("iSource").value = "";
+  toast(T("savedOk")); renderIncome();
+});
+function renderIncome() {
+  $("iList").innerHTML = income.slice().sort((a, b) => b.date.localeCompare(a.date)).map((i) => `
+    <div class="item"><div>${esc(i.source)}<br/><span class="muted">${esc(i.date)} · ${esc(personName(i.personId))}</span></div>
+    <div><strong>${fmt(i.amountP)}</strong> <button class="btnd btn-s" data-di="${esc(i.id)}">${T("del")}</button></div></div>`).join("")
+    || `<p class="muted">${T("emptyHist")}</p>`;
+  $("iList").querySelectorAll("[data-di]").forEach((b) => b.addEventListener("click", () => {
+    income = income.filter((x) => x.id !== b.dataset.di); persist(); renderIncome(); renderReports();
+  }));
+}
+
+function fillSetup() {
+  $("sName").value = settings.shopName || "";
+  $("sUpi").value = settings.upi || "";
+  $("sBudget").value = settings.budgets.overall || "";
+  $("sPin").value = "";
+  renderFamilyList(); renderCatBudgets();
+  $("bkHint").textContent = T("lastBk", settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleString() : null);
+}
+function renderFamilyList() {
+  $("famList").innerHTML = settings.family.map((p) => `
+    <div class="item"><span>${esc(p.name)}</span>
+      ${p.id === "common" ? "" : `<button class="btnd btn-s" data-rf="${esc(p.id)}">${T("del")}</button>`}</div>`).join("");
+  $("famList").querySelectorAll("[data-rf]").forEach((b) => b.addEventListener("click", () => {
+    if (expenses.some((e) => e.split.some((s) => s.personId === b.dataset.rf)) && !confirm("This person has past expenses. Remove from list anyway?")) return;
+    settings.family = settings.family.filter((p) => p.id !== b.dataset.rf); persist(); renderFamilyList(); fillPersonDropdowns();
+  }));
+}
+$("btnAddFam").addEventListener("click", () => {
+  const name = $("famNew").value.trim().slice(0, 30);
+  if (!name) return;
+  settings.family.push({ id: uid(), name }); $("famNew").value = "";
+  persist(); renderFamilyList(); fillPersonDropdowns();
+});
+function renderCatBudgets() {
+  const cb = settings.budgets.byCategory || {};
+  $("catBud").innerHTML = settings.categories.map((c) => `
+    <div class="row" style="margin-top:4px"><span style="flex:0 0 45%;font-size:.9rem">${esc(c.name)}</span>
+    <input type="number" min="0" data-cb="${esc(c.id)}" value="${cb[c.id] || ""}" placeholder="₹" /></div>`).join("");
+}
+$("btnSaveSet").addEventListener("click", async () => {
+  const upi = $("sUpi").value.trim();
+  if (upi && !UPI_RE.test(upi)) return toast(T("upiBad"));
+  settings.shopName = $("sName").value.trim().slice(0, 60) || "Our Family";
+  settings.upi = upi;
+  settings.budgets.overall = Number($("sBudget").value) || 0;
+  const bc = {};
+  document.querySelectorAll("[data-cb]").forEach((i) => { const v = Number(i.value); if (v > 0) bc[i.dataset.cb] = v; });
+  settings.budgets.byCategory = bc;
+  const pin = $("sPin").value.trim();
+  if (pin) {
+    if (!/^\d{4,6}$/.test(pin)) return toast("PIN must be 4–6 digits");
+    settings.pinHash = await hashPin(pin);
+  }
+  persist(); toast(T("setSaved")); renderAll();
+});
+$("btnExport").addEventListener("click", async () => {
+  const bills = {};
+  const keys = expenses.map((e) => e.billKey).filter(Boolean);
+  for (const k of keys) {
+    const blob = await getBillBlob(k);
+    if (blob) bills[k] = await new Promise((res) => { const r = new FileReader(); r.onload = () => res(r.result); r.readAsDataURL(blob); });
+  }
+  const data = { app: "KharchaMate", version: 2, exportedAt: new Date().toISOString(), settings, expenses, income, requests, bills };
+  download(new Blob([JSON.stringify(data)], { type: "application/json" }), `kharchamate-${todayISO()}.json`);
+  settings.lastBackupAt = Date.now(); persist();
+  $("bkHint").textContent = T("lastBk", new Date().toLocaleString());
+});
+$("fImport").addEventListener("change", (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = async () => {
+    try {
+      const d = JSON.parse(r.result);
+      if (d.app !== "KharchaMate" && !Array.isArray(d.expenses)) throw new Error("Not a KharchaMate backup");
+      if (d.settings && d.settings.upi && d.settings.upi !== settings.upi &&
+          !confirm(`This backup changes your UPI ID to ${d.settings.upi}. Accept?`)) return;
+      expenses = Array.isArray(d.expenses) ? d.expenses : [];
+      income = Array.isArray(d.income) ? d.income : [];
+      requests = Array.isArray(d.requests) ? d.requests : [];
+      if (d.settings) {
+        settings = Object.assign({}, DEFAULT_SETTINGS, d.settings, {
+          budgets: Object.assign({ overall: 0, byCategory: {} }, d.settings.budgets || {})
+        });
+      }
+      if (d.bills) {
+        const db = await openDb();
+        for (const [k, dataUrl] of Object.entries(d.bills)) {
+          const blob = await (await fetch(dataUrl)).blob();
+          await new Promise((res, rej) => { const tx = db.transaction("bills", "readwrite"); tx.objectStore("bills").put(blob, k); tx.oncomplete = res; tx.onerror = rej; });
+        }
+      }
+      persist(); fillCategoryDropdowns(); fillPersonDropdowns(); applyLang(); toast(T("restoredOk"));
+    } catch (e) { toast("Invalid file: " + e.message); }
+    ev.target.value = "";
+  };
+  r.readAsText(f);
+});
+$("btnEmptyTrash").addEventListener("click", () => {
+  const n = expenses.filter((e) => e.deleted).length;
+  if (!n) return toast(T("trashEmpty"));
+  if (!confirm(`Permanently delete ${n} item(s) from trash?`)) return;
+  expenses = expenses.filter((e) => !e.deleted); persist(); renderTrash(); renderAll();
+});
+
+function renderBanners() {
+  const out = [];
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  settings.recurring.forEach((r) => {
+    const dueDay = Number(r.template.date.slice(8, 10));
+    const next = new Date(today.getFullYear(), today.getMonth(), dueDay);
+    if (next < today) next.setMonth(next.getMonth() + 1);
+    const days = Math.round((next - today) / 86400000);
+    if (days <= 3) out.push(`<div class="alert i">${T("dueSoon", esc(catName(r.template.categoryId)), days)}</div>`);
+  });
+  const last = settings.lastBackupAt || 0;
+  if (!last || Date.now() - last > 7 * 86400000) out.push(`<div class="alert w">${T("backupDue")}</div>`);
+  $("banner").innerHTML = out.join("");
+}
+function postRecurring() {
+  const ym = todayISO().slice(0, 7);
+  settings.recurring.forEach((r) => {
+    if (r.lastMonth === ym) return;
+    const day = Math.min(Number(r.template.date.slice(8, 10)), daysInMonth(ym));
+    if (new Date().getDate() < day) return;
+    expenses.push({ ...r.template, id: uid(), date: ym + "-" + String(day).padStart(2, "0"), createdAt: Date.now(), deleted: false, deletedAt: null, recurringId: r.id });
+    r.lastMonth = ym;
+  });
+  persist();
+}
+
+window.addEventListener("beforeunload", () => persist());
+document.addEventListener("visibilitychange", () => { if (document.hidden) persist(); });
+setInterval(renderBanners, 60 * 60 * 1000);
+
+(async function init() {
+  $("aDate").value = todayISO();
+  $("iDate").value = todayISO();
+  fillCategoryDropdowns();
+  applyLang();
+  postRecurring();
+  renderAll();
+  checkLock();
+  if ("serviceWorker" in navigator) {
+    navigator.serviceWorker.register("./sw.js").catch(() => {});
+  }
+})();
+</script>
+</body>
+</html>
