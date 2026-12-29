@@ -117,10 +117,34 @@
           <select id="aTag">
             <option value="">—</option><option value="Grain">Grain</option><option value="Dairy">Dairy</option>
             <option value="Vegetable">Vegetable</option><option value="Spice">Spice</option>
-            <option value="Oil">Oil</option><option value="Other">Other</option>
+            <option value="Oil">Oil</option><option value="Chicken">Chicken</option><option value="Fish">Fish</option>
+            <option value="Egg">Egg</option><option value="Other">Other</option>
           </select></div>
       </div>
     </div>
+
+    <div class="row" style="margin-top:10px">
+      <div style="flex:2">
+        <label class="lb" for="aItem" id="l-item">Item (type or pick)</label>
+        <input id="aItem" list="itemList" placeholder="e.g. Chicken, Milk, Rice" autocomplete="off" />
+        <datalist id="itemList"></datalist>
+      </div>
+      <div style="flex:1">
+        <label class="lb" for="aQty" id="l-qty">Qty</label>
+        <input id="aQty" type="number" min="0" step="0.01" inputmode="decimal" placeholder="1.5" />
+      </div>
+      <div style="flex:1">
+        <label class="lb" for="aUnit" id="l-unit">Unit</label>
+        <select id="aUnit">
+          <option value="">—</option><option value="kg">kg</option><option value="g">g</option>
+          <option value="L">L</option><option value="ml">ml</option><option value="pcs">pcs</option>
+        </select>
+      </div>
+    </div>
+    <label id="saveNewItemWrap" class="hidden" style="display:flex;gap:6px;align-items:center;margin-top:4px;font-size:.85rem;color:#0f766e">
+      <input type="checkbox" id="aAddToDb" style="width:auto" checked />
+      <span id="l-adddb">Add this new item to my local item database</span>
+    </label>
 
     <label class="lb" id="l-person">Person</label>
     <select id="aPerson"></select>
@@ -153,7 +177,7 @@
 
   <section id="v-history" class="card hidden">
     <h3 id="t-hist">History</h3>
-    <input id="hSearch" type="search" placeholder="Search note, amount, category, person, date…" />
+    <input id="hSearch" type="search" placeholder="Search note, item, amount, category, person, date…" />
     <div class="row" style="margin-top:8px">
       <select id="hCat"></select>
       <select id="hPerson"></select>
@@ -178,6 +202,8 @@
     <div class="sum" id="rSum"></div>
     <h3 style="margin-top:14px" id="t-bycat">By category</h3>
     <div id="rCat"></div>
+    <h3 style="margin-top:14px" id="t-byitem">By item (spend &amp; qty)</h3>
+    <div id="rItems"></div>
     <h3 style="margin-top:14px" id="t-byper">By person</h3>
     <div id="rPer"></div>
     <h3 style="margin-top:14px" id="t-trend">Last 6 months</h3>
@@ -242,6 +268,14 @@
 
     <button class="btn" id="btnSaveSet">Save setup</button>
 
+    <h3 style="margin-top:16px" id="t-itemdb">Item database (.json)</h3>
+    <div id="itemDbHint" class="muted"></div>
+    <div class="row" style="margin-top:8px">
+      <button class="btn2" id="btnExportItems">Download items-db.json</button>
+      <button class="btn2" id="btnImportItemsTrigger">Upload items-db.json</button>
+    </div>
+    <input type="file" id="fImportItems" accept=".json,application/json" class="hidden" />
+
     <h3 style="margin-top:16px" id="t-bk">Backup & restore</h3>
     <div id="bkHint" class="muted"></div>
     <button class="btn2" id="btnExport" style="width:100%;margin-top:8px">Download backup (.json)</button>
@@ -254,7 +288,6 @@
 
 <div id="toast"></div>
 <div id="offscreen"></div>
-
 <script>
 const $ = (id) => document.getElementById(id);
 const esc = (s) => String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;" }[c]));
@@ -275,18 +308,20 @@ const I18N = {
   en: {
     add: "Add", history: "History", reports: "Reports", receive: "Receive", income: "Income", setup: "Setup",
     addTitle: "Add expense", amount: "Amount ₹", cat: "Category", sub: "Sub-category", foodType: "Food type",
-    tag: "Ingredient tag", person: "Person", split: "Split among several people", mode: "Payment mode",
+    tag: "Ingredient tag", item: "Item (type or pick)", qty: "Qty", unit: "Unit",
+    addToDb: "Add this new item to my local item database",
+    person: "Person", split: "Split among several people", mode: "Payment mode",
     date: "Date", recurring: "Recurring", note: "Note", bill: "Bill photo (optional)", save: "Save expense",
     update: "Update expense", cash: "Cash", upi: "UPI", card: "Card", bank: "Bank", no: "No", monthly: "Every month",
     ready: "Ready-to-eat", raw: "Raw ingredient", bev: "Beverage", none: "—",
     today: "Today", month: "This month", budgetUsed: "Budget used", budgetNone: "No budget set",
     savedOk: "Saved", updatedOk: "Updated", errAmount: "Enter a valid amount.", errDate: "Pick a date.", errSplit: "Split shares must add up to the amount.",
-    hTitle: "History", search: "Search note, amount, category, person, date…",
+    hTitle: "History", search: "Search note, item, amount, category, person, date…",
     allCats: "All categories", allPeople: "All people", totalShown: "Shown total", trash: "Trash",
     restore: "Restore", edit: "Edit", del: "Delete", deleted: "Moved to trash",
     undo: "Undo", restored: "Restored", trashEmpty: "Trash is empty", emptyHist: "No expenses found.",
     balance: "Balance", income: "Income", expenses: "Expenses",
-    byCat: "By category", byPer: "By person", trend: "Last 6 months", shareR: "Share report",
+    byCat: "By category", byItem: "By item (spend & qty)", byPer: "By person", trend: "Last 6 months", shareR: "Share report",
     forecast: (v) => `Month-end forecast: ${v}`, forecastNone: "Forecast needs some days of data.",
     alertBud80: (n) => `${n}: 80% of budget used`, alertBud100: (n) => `${n}: budget exceeded`,
     alertNeg: "Expenses exceed income this month", dueSoon: (n, d) => `Recurring "${n}" due in ${d} day(s)`,
@@ -299,6 +334,7 @@ const I18N = {
     setTitle: "Setup", sname: "Family / shop name", sup: "UPI ID (for receiving payments)", fam: "Family members",
     famNew: "New member name", addFam: "Add", budget: "Monthly budget (₹, 0 = none)", catBud: "Category budgets (₹ per month)",
     pin: "PIN lock (4–6 digits, blank = none)", saveSet: "Save setup", setSaved: "Setup saved",
+    itemDbTitle: "Item database (.json)", exportItems: "Download items-db.json", importItems: "Upload items-db.json",
     bkTitle: "Backup & restore", expBk: "Download backup (.json)",
     dangerTitle: "Danger zone", emptyTrash: "Empty trash permanently", enterPin: "Enter your PIN", wrongPin: "Wrong PIN",
     upiBad: "UPI ID format: name@bank", restoredOk: "Restored successfully",
@@ -307,18 +343,20 @@ const I18N = {
   bn: {
     add: "যোগ", history: "ইতিহাস", reports: "রিপোর্ট", receive: "গ্রহণ", income: "আয়", setup: "সেটআপ",
     addTitle: "খরচ যোগ করুন", amount: "পরিমাণ ₹", cat: "বিভাগ", sub: "উপ-বিভাগ", foodType: "খাবারের ধরন",
-    tag: "উপাদান", person: "ব্যক্তি", split: "কয়েকজনের মধ্যে ভাগ", mode: "পেমেন্টের ধরন",
+    tag: "উপাদান", item: "আইটেম (লিখুন বা বেছে নিন)", qty: "পরিমাণ", unit: "একক",
+    addToDb: "নতুন আইটেমটি স্থানীয় আইটেম ডেটাবেসে যোগ করুন",
+    person: "ব্যক্তি", split: "কয়েকজনের মধ্যে ভাগ", mode: "পেমেন্টের ধরন",
     date: "তারিখ", recurring: "পুনরাবৃত্ত", note: "নোট", bill: "বিলের ছবি (ঐচ্ছিক)", save: "খরচ সেভ করুন",
     update: "আপডেট করুন", cash: "নগদ", upi: "UPI", card: "কার্ড", bank: "ব্যাংক", no: "না", monthly: "প্রতি মাসে",
     ready: "তৈরি খাবার", raw: "কাঁচামাল", bev: "পানীয়", none: "—",
     today: "আজ", month: "এই মাস", budgetUsed: "বাজেট ব্যবহৃত", budgetNone: "বাজেট নেই",
     savedOk: "সেভ হয়েছে", updatedOk: "আপডেট হয়েছে", errAmount: "সঠিক পরিমাণ লিখুন।", errDate: "তারিখ বেছে নিন।", errSplit: "ভাগের যোগফল মোটের সমান হতে হবে।",
-    hTitle: "ইতিহাস", search: "নোট, পরিমাণ, বিভাগ, ব্যক্তি, তারিখ খুঁজুন…",
+    hTitle: "ইতিহাস", search: "নোট, আইটেম, পরিমাণ, বিভাগ, ব্যক্তি, তারিখ খুঁজুন…",
     allCats: "সব বিভাগ", allPeople: "সব ব্যক্তি", totalShown: "মোট", trash: "ট্র্যাশ",
     restore: "ফেরত", edit: "এডিট", del: "মুছুন", deleted: "ট্র্যাশে গেছে",
     undo: "ফেরত আনুন", restored: "ফেরত আনা হয়েছে", trashEmpty: "ট্র্যাশ খালি", emptyHist: "কোনো খরচ পাওয়া যায়নি।",
     balance: "ব্যালেন্স", income: "আয়", expenses: "খরচ",
-    byCat: "বিভাগ অনুযায়ী", byPer: "ব্যক্তি অনুযায়ী", trend: "শেষ ৬ মাস", shareR: "রিপোর্ট শেয়ার",
+    byCat: "বিভাগ অনুযায়ী", byItem: "আইটেম অনুযায়ী (খরচ ও পরিমাণ)", byPer: "ব্যক্তি অনুযায়ী", trend: "শেষ ৬ মাস", shareR: "রিপোর্ট শেয়ার",
     forecast: (v) => `মাস-শেষের অনুমান: ${v}`, forecastNone: "অনুমানের জন্য কিছু দিনের ডেটা দরকার।",
     alertBud80: (n) => `${n}: বাজেটের ৮০% খরচ হয়েছে`, alertBud100: (n) => `${n}: বাজেট ছাড়িয়েছে`,
     alertNeg: "এই মাসে খরচ আয়ের চেয়ে বেশি", dueSoon: (n, d) => `"${n}" ${d} দিনে বাকি`,
@@ -331,6 +369,7 @@ const I18N = {
     setTitle: "সেটআপ", sname: "পরিবার / দোকানের নাম", sup: "UPI ID (টাকা গ্রহণের জন্য)", fam: "পরিবারের সদস্য",
     famNew: "নতুন সদস্যের নাম", addFam: "যোগ", budget: "মাসিক বাজেট (₹, 0 = নেই)", catBud: "বিভাগ বাজেট (₹ প্রতি মাসে)",
     pin: "PIN লক (৪–৬ সংখ্যা, ফাঁকা = নেই)", saveSet: "সেটআপ সেভ", setSaved: "সেটআপ সেভ হয়েছে",
+    itemDbTitle: "আইটেম ডেটাবেস (.json)", exportItems: "items-db.json ডাউনলোড", importItems: "items-db.json আপলোড",
     bkTitle: "ব্যাকআপ ও ফেরত", expBk: "ব্যাকআপ ডাউনলোড (.json)",
     dangerTitle: "বিপজ্জনক অংশ", emptyTrash: "ট্র্যাশ স্থায়ীভাবে খালি", enterPin: "আপনার PIN লিখুন", wrongPin: "ভুল PIN",
     upiBad: "UPI ID ফরম্যাট: name@bank", restoredOk: "সফলভাবে ফেরত হয়েছে",
@@ -339,18 +378,20 @@ const I18N = {
   hi: {
     add: "जोड़ें", history: "इतिहास", reports: "रिपोर्ट", receive: "प्राप्त", income: "आय", setup: "सेटअप",
     addTitle: "खर्च जोड़ें", amount: "राशि ₹", cat: "श्रेणी", sub: "उप-श्रेणी", foodType: "भोजन का प्रकार",
-    tag: "सामग्री टैग", person: "व्यक्ति", split: "कई लोगों में बाँटें", mode: "भुगतान का तरीका",
+    tag: "सामग्री टैग", item: "आइटम (लिखें या चुनें)", qty: "मात्रा", unit: "इकाई",
+    addToDb: "इस नए आइटम को स्थानीय आइटम डेटाबेस में जोड़ें",
+    person: "व्यक्ति", split: "कई लोगों में बाँटें", mode: "भुगतान का तरीका",
     date: "तारीख", recurring: "आवर्ती", note: "नोट", bill: "बिल फ़ोटो (वैकल्पिक)", save: "खर्च सेव करें",
     update: "अपडेट करें", cash: "नकद", upi: "UPI", card: "कार्ड", bank: "बैंक", no: "नहीं", monthly: "हर महीने",
     ready: "तैयार भोजन", raw: "कच्चा सामान", bev: "पेय", none: "—",
     today: "आज", month: "इस महीने", budgetUsed: "बजट उपयोग", budgetNone: "बजट नहीं",
     savedOk: "सेव हो गया", updatedOk: "अपडेट हो गया", errAmount: "सही राशि डालें।", errDate: "तारीख चुनें।", errSplit: "हिस्सों का योग राशि के बराबर होना चाहिए।",
-    hTitle: "इतिहास", search: "नोट, राशि, श्रेणी, व्यक्ति, तारीख खोजें…",
+    hTitle: "इतिहास", search: "नोट, आइटम, राशि, श्रेणी, व्यक्ति, तारीख खोजें…",
     allCats: "सभी श्रेणी", allPeople: "सभी व्यक्ति", totalShown: "कुल", trash: "ट्रैश",
     restore: "वापस लाएँ", edit: "एडिट", del: "हटाएँ", deleted: "ट्रैश में भेजा",
     undo: "वापस करें", restored: "वापस लाया गया", trashEmpty: "ट्रैश खाली है", emptyHist: "कोई खर्च नहीं मिला।",
     balance: "बैलेंस", income: "आय", expenses: "खर्च",
-    byCat: "श्रेणी अनुसार", byPer: "व्यक्ति अनुसार", trend: "पिछले 6 महीने", shareR: "रिपोर्ट साझा करें",
+    byCat: "श्रेणी अनुसार", byItem: "आइटम अनुसार (खर्च व मात्रा)", byPer: "व्यक्ति अनुसार", trend: "पिछले 6 महीने", shareR: "रिपोर्ट साझा करें",
     forecast: (v) => `महीने के अंत का अनुमान: ${v}`, forecastNone: "अनुमान के लिए कुछ दिनों का डेटा चाहिए।",
     alertBud80: (n) => `${n}: बजट का 80% खर्च हुआ`, alertBud100: (n) => `${n}: बजट पार हो गया`,
     alertNeg: "इस महीने खर्च आय से ज़्यादा है", dueSoon: (n, d) => `"${n}" ${d} दिन में देय`,
@@ -363,6 +404,7 @@ const I18N = {
     setTitle: "सेटअप", sname: "परिवार / दुकान का नाम", sup: "UPI ID (भुगतान पाने के लिए)", fam: "परिवार के सदस्य",
     famNew: "नए सदस्य का नाम", addFam: "जोड़ें", budget: "मासिक बजट (₹, 0 = नहीं)", catBud: "श्रेणी बजट (₹ प्रति माह)",
     pin: "PIN लॉक (4–6 अंक, खाली = नहीं)", saveSet: "सेटअप सेव करें", setSaved: "सेटअप सेव हुआ",
+    itemDbTitle: "आइटम डेटाबेस (.json)", exportItems: "items-db.json डाउनलोड", importItems: "items-db.json अपलोड",
     bkTitle: "बैकअप और रिस्टोर", expBk: "बैकअप डाउनलोड (.json)",
     dangerTitle: "खतरे वाला क्षेत्र", emptyTrash: "ट्रैश स्थायी रूप से खाली करें", enterPin: "अपना PIN डालें", wrongPin: "गलत PIN",
     upiBad: "UPI ID प्रारूप: name@bank", restoredOk: "सफलतापूर्वक रिस्टोर हुआ",
@@ -382,15 +424,134 @@ const DEFAULT_CATS = [
   { id: "shop", name: "Shopping", subs: [] },
   { id: "other", name: "Other", subs: [] }
 ];
+
+const DEFAULT_ITEMS = [
+  { id: "rice_raw", name: "Rice (Raw / Gobindobhog)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "rice_boiled", name: "Rice (Parboiled / Siddho)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "atta", name: "Atta (Wheat Flour)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "maida", name: "Maida", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "suji", name: "Suji / Rava", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "chira", name: "Poha / Chira", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "muri", name: "Puffed Rice / Muri", categoryId: "food", subId: "ready", defaultUnit: "kg" },
+  { id: "oats", name: "Oats", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "besan", name: "Besan / Gram Flour", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "masoor_dal", name: "Masoor Dal", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "moong_dal", name: "Moong Dal", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "arhar_dal", name: "Arhar / Toor Dal", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "chana_dal", name: "Chana Dal", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "kabuli_chana", name: "Kabuli Chana", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "rajma", name: "Rajma", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "mustard_oil", name: "Mustard Oil", categoryId: "food", subId: "raw", defaultUnit: "L" },
+  { id: "sunflower_oil", name: "Sunflower / Refined Oil", categoryId: "food", subId: "raw", defaultUnit: "L" },
+  { id: "ghee", name: "Ghee", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "butter", name: "Butter", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "salt", name: "Salt", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "sugar", name: "Sugar", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "jaggery", name: "Jaggery / Gur", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "turmeric", name: "Turmeric Powder (Haldi)", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "chili_powder", name: "Red Chili Powder", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "coriander_pow", name: "Coriander Powder", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "cumin_seed", name: "Cumin Seeds / Powder", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "panch_phoron", name: "Panch Phoron", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "garam_masala", name: "Garam Masala", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "ginger", name: "Ginger", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "garlic", name: "Garlic", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "sauces_vinegar", name: "Sauces & Vinegar", categoryId: "food", subId: "raw", defaultUnit: "pcs" },
+  { id: "potato", name: "Potato (Aloo)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "onion", name: "Onion (Pyaj)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "tomato", name: "Tomato", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "brinjal", name: "Brinjal / Begun", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "pumpkin", name: "Pumpkin (Kumro)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "pointed_gourd", name: "Pointed Gourd (Potol)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "okra", name: "Ladyfinger / Bhindi", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "cauliflower", name: "Cauliflower", categoryId: "food", subId: "raw", defaultUnit: "pcs" },
+  { id: "cabbage", name: "Cabbage", categoryId: "food", subId: "raw", defaultUnit: "pcs" },
+  { id: "spinach", name: "Spinach / Saag", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "green_chili", name: "Green Chili", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "radish", name: "Radish (Mulo)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "carrot", name: "Carrot", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "beans", name: "Beans", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "drumstick", name: "Drumstick (Sojne Data)", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "bottle_gourd", name: "Bottle Gourd (Lau)", categoryId: "food", subId: "raw", defaultUnit: "pcs" },
+  { id: "bitter_gourd", name: "Bitter Gourd (Korola)", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "raw_banana", name: "Raw Banana (Kanchkola)", categoryId: "food", subId: "raw", defaultUnit: "pcs" },
+  { id: "banana", name: "Banana", categoryId: "food", subId: "raw", defaultUnit: "pcs" },
+  { id: "apple", name: "Apple", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "orange", name: "Orange / Malta", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "guava", name: "Guava", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "papaya", name: "Papaya", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "mango", name: "Mango", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "custard_apple", name: "Custard Apple (Ata)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "jackfruit", name: "Jackfruit (Kanthal)", categoryId: "food", subId: "raw", defaultUnit: "pcs" },
+  { id: "lemon", name: "Lemon", categoryId: "food", subId: "raw", defaultUnit: "pcs" },
+  { id: "milk", name: "Milk", categoryId: "food", subId: "raw", defaultUnit: "L" },
+  { id: "curd", name: "Curd / Doi", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "paneer", name: "Paneer / Chhana", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "egg", name: "Egg", categoryId: "food", subId: "raw", defaultUnit: "pcs" },
+  { id: "chicken", name: "Chicken", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "mutton", name: "Mutton", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "fish_rohu", name: "Fish (Rohu / Rui)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "fish_katla", name: "Fish (Katla)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "fish_pabda", name: "Fish (Pabda / Tangra)", categoryId: "food", subId: "raw", defaultUnit: "kg" },
+  { id: "prawn", name: "Prawn / Chingri", categoryId: "food", subId: "raw", defaultUnit: "g" },
+  { id: "tea", name: "Tea Leaves", categoryId: "food", subId: "bev", defaultUnit: "g" },
+  { id: "coffee", name: "Coffee", categoryId: "food", subId: "bev", defaultUnit: "g" },
+  { id: "bread", name: "Bread", categoryId: "food", subId: "ready", defaultUnit: "pcs" },
+  { id: "biscuits", name: "Biscuits", categoryId: "food", subId: "ready", defaultUnit: "pcs" },
+  { id: "snacks", name: "Snacks / Namkeen", categoryId: "food", subId: "ready", defaultUnit: "pcs" },
+  { id: "sweets", name: "Sweets / Mishti", categoryId: "food", subId: "ready", defaultUnit: "g" },
+  { id: "meal_out", name: "Restaurant / Takeaway Meal", categoryId: "food", subId: "ready", defaultUnit: "pcs" },
+  { id: "detergent", name: "Laundry Detergent", categoryId: "home", subId: "clean", defaultUnit: "kg" },
+  { id: "dishwash", name: "Dishwash Gel / Bar", categoryId: "home", subId: "clean", defaultUnit: "pcs" },
+  { id: "floor_cleaner", name: "Floor Cleaner", categoryId: "home", subId: "clean", defaultUnit: "L" },
+  { id: "toilet_cleaner", name: "Toilet Cleaner", categoryId: "home", subId: "clean", defaultUnit: "pcs" },
+  { id: "garbage_bags", name: "Garbage Bags", categoryId: "home", subId: "clean", defaultUnit: "pcs" },
+  { id: "scrubber", name: "Scrubber / Sponge", categoryId: "home", subId: "clean", defaultUnit: "pcs" },
+  { id: "bulb_tube", name: "LED Bulb / Tube Light", categoryId: "home", subId: "furn", defaultUnit: "pcs" },
+  { id: "plumbing_part", name: "Plumbing / Pipe Fitting", categoryId: "home", subId: "constr", defaultUnit: "pcs" },
+  { id: "paint_putty", name: "Paint / Putty / Repair", categoryId: "home", subId: "constr", defaultUnit: "pcs" },
+  { id: "electricity_bill", name: "Electricity Bill", categoryId: "bills", subId: "elec", defaultUnit: "pcs" },
+  { id: "water_bill", name: "Water Bill / Tanker", categoryId: "bills", subId: "water", defaultUnit: "pcs" },
+  { id: "lpg_cylinder", name: "LPG Gas Cylinder", categoryId: "bills", subId: "gas", defaultUnit: "pcs" },
+  { id: "broadband", name: "Broadband / Wi-Fi Bill", categoryId: "bills", subId: "net", defaultUnit: "pcs" },
+  { id: "house_rent", name: "House Rent / Maintenance", categoryId: "bills", subId: "rent", defaultUnit: "pcs" },
+  { id: "mobile_recharge", name: "Mobile Recharge", categoryId: "bills", subId: "mobile", defaultUnit: "pcs" },
+  { id: "school_fees", name: "School Fees", categoryId: "edu", subId: "fees", defaultUnit: "pcs" },
+  { id: "tuition_fees", name: "Tuition Fees", categoryId: "edu", subId: "tuition", defaultUnit: "pcs" },
+  { id: "notebooks", name: "Notebooks / Copies", categoryId: "edu", subId: "books", defaultUnit: "pcs" },
+  { id: "pens_stationery", name: "Pens / Pencils / Stationery", categoryId: "edu", subId: "books", defaultUnit: "pcs" },
+  { id: "books", name: "Textbooks / Reference Books", categoryId: "edu", subId: "books", defaultUnit: "pcs" },
+  { id: "uniform", name: "School Uniform / Shoes", categoryId: "edu", subId: "uniform", defaultUnit: "pcs" },
+  { id: "petrol", name: "Petrol", categoryId: "fuel", subId: "", defaultUnit: "L" },
+  { id: "diesel", name: "Diesel", categoryId: "fuel", subId: "", defaultUnit: "L" },
+  { id: "auto_rickshaw", name: "Auto / Toto Fare", categoryId: "fuel", subId: "", defaultUnit: "pcs" },
+  { id: "bus_fare", name: "Bus Fare", categoryId: "fuel", subId: "", defaultUnit: "pcs" },
+  { id: "train_fare", name: "Train Ticket / Pass", categoryId: "fuel", subId: "", defaultUnit: "pcs" },
+  { id: "vehicle_service", name: "Vehicle Servicing / Wash", categoryId: "fuel", subId: "", defaultUnit: "pcs" },
+  { id: "medicines", name: "Medicines / Pharmacy", categoryId: "health", subId: "", defaultUnit: "pcs" },
+  { id: "doctor_fee", name: "Doctor Consultation", categoryId: "health", subId: "", defaultUnit: "pcs" },
+  { id: "lab_test", name: "Diagnostic / Lab Test", categoryId: "health", subId: "", defaultUnit: "pcs" },
+  { id: "soap", name: "Bath Soap / Body Wash", categoryId: "health", subId: "", defaultUnit: "pcs" },
+  { id: "shampoo", name: "Shampoo", categoryId: "health", subId: "", defaultUnit: "pcs" },
+  { id: "toothpaste", name: "Toothpaste / Brush", categoryId: "health", subId: "", defaultUnit: "pcs" },
+  { id: "haircut", name: "Haircut / Salon", categoryId: "health", subId: "", defaultUnit: "pcs" },
+  { id: "clothes", name: "Clothing / Apparel", categoryId: "shop", subId: "", defaultUnit: "pcs" },
+  { id: "footwear", name: "Footwear", categoryId: "shop", subId: "", defaultUnit: "pcs" },
+  { id: "gift_festival", name: "Gifts / Puja & Festivals", categoryId: "other", subId: "", defaultUnit: "pcs" },
+  { id: "donation", name: "Charity / Donation", categoryId: "other", subId: "", defaultUnit: "pcs" }
+];
+
 const DEFAULT_SETTINGS = {
   shopName: "Our Family", upi: "", pinHash: null,
   family: [{ id: "common", name: "Common" }, { id: "papa", name: "Papa" }, { id: "mummy", name: "Mummy" }],
   categories: DEFAULT_CATS,
+  items: DEFAULT_ITEMS,
   budgets: { overall: 0, byCategory: {} },
   lastBackupAt: null, recurring: []
 };
 const rawSettings = safeJSON("km_settings", {});
 let settings = Object.assign({}, DEFAULT_SETTINGS, rawSettings, {
+  items: Array.isArray(rawSettings.items) && rawSettings.items.length ? rawSettings.items : DEFAULT_ITEMS.slice(),
   budgets: Object.assign({ overall: 0, byCategory: {} }, rawSettings.budgets || {})
 });
 let expenses = safeJSON("km_expenses", []);
@@ -441,7 +602,7 @@ function showTab(name) {
   if (name === "receive") renderReceive();
   if (name === "income") renderIncome();
   if (name === "setup") fillSetup();
-  if (name === "add") { renderAddSummary(); renderRecent(); }
+  if (name === "add") { renderAddSummary(); renderRecent(); fillItemDatalist(); }
 }
 document.querySelectorAll(".tab").forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
 
@@ -451,6 +612,8 @@ function applyLang() {
   $("t-add").textContent = T("addTitle");
   $("l-cat").textContent = T("cat"); $("l-sub").textContent = T("sub");
   $("l-ftype").textContent = T("foodType"); $("l-tag").textContent = T("tag");
+  $("l-item").textContent = T("item"); $("l-qty").textContent = T("qty"); $("l-unit").textContent = T("unit");
+  $("l-adddb").textContent = T("addToDb");
   $("l-person").textContent = T("person"); $("l-split").textContent = T("split");
   $("l-mode").textContent = T("mode"); $("l-date").textContent = T("date");
   $("l-rec").textContent = T("recurring"); $("l-note").textContent = T("note");
@@ -469,19 +632,20 @@ function applyLang() {
   $("l-fam").textContent = T("fam"); $("famNew").placeholder = T("famNew"); $("btnAddFam").textContent = T("addFam");
   $("l-budget").textContent = T("budget"); $("l-catbud").textContent = T("catBud");
   $("l-pin").textContent = T("pin"); $("btnSaveSet").textContent = T("saveSet");
+  $("t-itemdb").textContent = T("itemDbTitle"); $("btnExportItems").textContent = T("exportItems"); $("btnImportItemsTrigger").textContent = T("importItems");
   $("t-bk").textContent = T("bkTitle"); $("btnExport").textContent = T("expBk");
   $("t-danger").textContent = T("dangerTitle"); $("btnEmptyTrash").textContent = T("emptyTrash");
   $("btnTrash").textContent = T("trash");
   $("langSel").value = lang;
   $("t-trend").textContent = T("trend");
-  $("t-bycat").textContent = T("byCat"); $("t-byper").textContent = T("byPer"); $("t-share").textContent = T("shareR");
+  $("t-bycat").textContent = T("byCat"); $("t-byitem").textContent = T("byItem"); $("t-byper").textContent = T("byPer"); $("t-share").textContent = T("shareR");
   renderAll();
 }
 $("langSel").addEventListener("change", (e) => { lang = e.target.value; localStorage.setItem("km_lang", lang); applyLang(); });
 $("btnHide").addEventListener("click", () => { hideAmounts = !hideAmounts; renderAll(); });
 
 function renderAll() {
-  renderAddSummary(); renderRecent();
+  renderAddSummary(); renderRecent(); fillItemDatalist();
   if (!$("v-history").classList.contains("hidden")) renderHistory();
   if (!$("v-reports").classList.contains("hidden")) renderReports();
   if (!$("v-receive").classList.contains("hidden")) renderReceive();
@@ -491,6 +655,7 @@ function renderAll() {
 
 const catName = (id) => (settings.categories.find((c) => c.id === id) || { name: "Uncategorised" }).name;
 const personName = (id) => (settings.family.find((p) => p.id === id) || { name: "—" }).name;
+const itemNameById = (id) => (settings.items || []).find((it) => it.id === id)?.name || "";
 
 function fillCategoryDropdowns() {
   const cats = settings.categories.map((c) => `<option value="${esc(c.id)}">${esc(c.name)}</option>`).join("");
@@ -498,6 +663,7 @@ function fillCategoryDropdowns() {
   $("hCat").innerHTML = `<option value="">${esc(T("allCats"))}</option>` + cats;
   fillSubs();
   fillPersonDropdowns();
+  fillItemDatalist();
 }
 function fillSubs() {
   const cat = settings.categories.find((c) => c.id === $("aCat").value) || settings.categories[0];
@@ -513,6 +679,29 @@ function fillPersonDropdowns() {
   buildSplitBox();
 }
 $("aCat").addEventListener("change", fillSubs);
+
+function fillItemDatalist() {
+  const list = (settings.items || []).slice().sort((a, b) => a.name.localeCompare(b.name));
+  $("itemList").innerHTML = list.map((it) => `<option value="${esc(it.name)}"></option>`).join("");
+  if ($("itemDbHint")) $("itemDbHint").textContent = `${list.length} items in local database.`;
+}
+$("aItem").addEventListener("input", () => {
+  const val = $("aItem").value.trim().toLowerCase();
+  const match = (settings.items || []).find((it) => it.name.toLowerCase() === val);
+  $("saveNewItemWrap").classList.toggle("hidden", !val || !!match);
+});
+$("aItem").addEventListener("change", () => {
+  const val = $("aItem").value.trim().toLowerCase();
+  const match = (settings.items || []).find((it) => it.name.toLowerCase() === val);
+  if (!match) return;
+  if (match.categoryId) {
+    $("aCat").value = match.categoryId;
+    fillSubs();
+    if (match.subId) $("aSub").value = match.subId;
+  }
+  if (match.defaultUnit) $("aUnit").value = match.defaultUnit;
+  $("saveNewItemWrap").classList.add("hidden");
+});
 
 function buildSplitBox() {
   const box = $("splitBox");
@@ -570,13 +759,16 @@ function renderAddSummary() {
 function renderRecent() {
   const recent = expenses.filter((e) => !e.deleted).slice(-6).reverse();
   const seen = new Set();
-  const chips = recent.filter((e) => { const k = e.note || catName(e.categoryId); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
+  const chips = recent.filter((e) => { const k = e.itemName || e.note || catName(e.categoryId); if (seen.has(k)) return false; seen.add(k); return true; }).slice(0, 5);
   $("recentChips").innerHTML = chips.map((e) =>
-    `<button type="button" class="chip" data-rep="${esc(e.id)}">${esc(e.note || catName(e.categoryId))} ${fmt(e.amountP)}</button>`).join("");
+    `<button type="button" class="chip" data-rep="${esc(e.id)}">${esc(e.itemName || e.note || catName(e.categoryId))} ${fmt(e.amountP)}</button>`).join("");
   $("recentChips").querySelectorAll("[data-rep]").forEach((b) => b.addEventListener("click", () => {
     const e = expenses.find((x) => x.id === b.dataset.rep); if (!e) return;
     $("aAmount").value = (e.amountP / 100).toString();
     $("aCat").value = e.categoryId; fillSubs(); $("aSub").value = e.subId || "";
+    $("aItem").value = e.itemName || itemNameById(e.itemId) || "";
+    $("aQty").value = e.qty ?? "";
+    $("aUnit").value = e.unit || "";
     $("aNote").value = e.note || "";
   }));
 }
@@ -616,6 +808,22 @@ async function handleSaveExpense() {
   const isFood = !!cat && cat.id === "food";
   const rec = $("aRec").value === "monthly";
 
+  const rawItem = $("aItem").value.trim();
+  const qtyVal = Number($("aQty").value);
+  const qty = qtyVal > 0 ? qtyVal : null;
+  const unit = $("aUnit").value || "";
+  let itemId = null;
+  if (rawItem) {
+    let found = (settings.items || []).find((it) => it.name.toLowerCase() === rawItem.toLowerCase());
+    if (!found && $("aAddToDb").checked) {
+      found = { id: uid(), name: rawItem, categoryId: cat ? cat.id : "other", subId: $("aSub").value || "", defaultUnit: unit };
+      settings.items = settings.items || [];
+      settings.items.push(found);
+      fillItemDatalist();
+    }
+    if (found) itemId = found.id;
+  }
+
   let billKey = null;
   const file = $("aBill").files[0];
   if (file) billKey = await saveBillImage(file);
@@ -625,6 +833,7 @@ async function handleSaveExpense() {
     categoryId: cat ? cat.id : "other", subId: $("aSub").value || null,
     foodType: isFood ? $("aFood").value : null,
     ingredientTag: isFood && $("aFood").value === "raw" ? ($("aTag").value || null) : null,
+    itemId, itemName: rawItem || null, qty, unit,
     split, note: $("aNote").value.trim().slice(0, 200)
   };
 
@@ -647,13 +856,15 @@ async function handleSaveExpense() {
     toast(T("savedOk"));
   }
 
-  $("aAmount").value = ""; $("aNote").value = ""; $("aBill").value = "";
+  $("aAmount").value = ""; $("aItem").value = ""; $("aQty").value = ""; $("aUnit").value = "";
+  $("saveNewItemWrap").classList.add("hidden");
+  $("aNote").value = ""; $("aBill").value = "";
   $("aSplitOn").checked = false; $("splitBox").classList.add("hidden"); $("aPerson").disabled = false;
   document.querySelectorAll(".sp-amt").forEach((i) => (i.value = ""));
   renderAll();
 }
 $("btnSave").addEventListener("click", handleSaveExpense);
-$("aAmount").addEventListener("keydown", (e) => { if (e.key === "Enter") $("aNote").focus(); });
+$("aAmount").addEventListener("keydown", (e) => { if (e.key === "Enter") $("aItem").focus(); });
 $("aNote").addEventListener("keydown", (e) => { if (e.key === "Enter") handleSaveExpense(); });
 
 function filteredExpenses() {
@@ -665,7 +876,8 @@ function filteredExpenses() {
     if (from && e.date < from) return false;
     if (to && e.date > to) return false;
     if (!q) return true;
-    const hay = [e.note, catName(e.categoryId), fmtNum(e.amountP), e.date, e.split.map((s) => personName(s.personId)).join(" ")].join(" ").toLowerCase();
+    const iName = e.itemName || itemNameById(e.itemId);
+    const hay = [iName, e.note, catName(e.categoryId), fmtNum(e.amountP), e.date, e.split.map((s) => personName(s.personId)).join(" ")].join(" ").toLowerCase();
     return hay.includes(q);
   }).sort((a, b) => b.date.localeCompare(a.date) || b.createdAt - a.createdAt);
 }
@@ -673,14 +885,18 @@ function renderHistory() {
   const list = filteredExpenses();
   const tot = list.reduce((s, e) => s + e.amountP, 0);
   $("hTotal").innerHTML = `${esc(T("totalShown"))}: ${fmt(tot)} (${list.length})`;
-  $("hList").innerHTML = list.length ? list.map((e) => `
+  $("hList").innerHTML = list.length ? list.map((e) => {
+    const iName = e.itemName || itemNameById(e.itemId);
+    const qtyStr = e.qty ? ` (${e.qty}${e.unit ? " " + e.unit : ""})` : "";
+    return `
     <div class="item">
-      <div><strong>${esc(catName(e.categoryId))}</strong>${e.foodType ? ` · <span class="muted">${esc(T(e.foodType))}${e.ingredientTag ? " / " + esc(e.ingredientTag) : ""}</span>` : ""}<br/>
+      <div><strong>${esc(iName || catName(e.categoryId))}</strong>${qtyStr ? ` <span class="muted">${esc(qtyStr)}</span>` : ""} · <span class="muted">${esc(catName(e.categoryId))}</span><br/>
         <span class="muted">${esc(e.date)} · ${esc(e.split.map((s) => personName(s.personId)).join(", "))} · ${esc(T(e.mode))}${e.note ? " · " + esc(e.note) : ""}${e.billKey ? " · 📎" : ""}</span></div>
       <div style="text-align:right"><strong>${fmt(e.amountP)}</strong><br/>
         <button class="btn2 btn-s" data-edit="${esc(e.id)}">${T("edit")}</button>
         <button class="btnd btn-s" data-del="${esc(e.id)}">${T("del")}</button></div>
-    </div>`).join("") : `<p class="muted">${T("emptyHist")}</p>`;
+    </div>`;
+  }).join("") : `<p class="muted">${T("emptyHist")}</p>`;
   $("hList").querySelectorAll("[data-del]").forEach((b) => b.addEventListener("click", () => moveToTrash(b.dataset.del)));
   $("hList").querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => editExpense(b.dataset.edit)));
 }
@@ -709,7 +925,7 @@ function renderTrash() {
   const box = $("trashBox");
   const items = expenses.filter((e) => e.deleted).sort((a, b) => b.deletedAt - a.deletedAt);
   box.innerHTML = items.length ? items.map((e) => `
-    <div class="item"><div>${esc(e.date)} · ${esc(catName(e.categoryId))} · ${esc(e.note || "")}</div>
+    <div class="item"><div>${esc(e.date)} · ${esc(e.itemName || catName(e.categoryId))} · ${esc(e.note || "")}</div>
       <div><strong>${fmt(e.amountP)}</strong> <button class="btn2 btn-s" data-rst="${esc(e.id)}">${T("restore")}</button></div></div>`).join("")
     : `<p class="muted">${T("trashEmpty")}</p>`;
   box.querySelectorAll("[data-rst]").forEach((b) => b.addEventListener("click", () => restoreExpense(b.dataset.rst)));
@@ -723,6 +939,10 @@ function editExpense(id) {
   editingId = id;
   $("aAmount").value = (e.amountP / 100).toString();
   $("aDate").value = e.date; $("aNote").value = e.note || "";
+  $("aItem").value = e.itemName || itemNameById(e.itemId) || "";
+  $("aQty").value = e.qty ?? "";
+  $("aUnit").value = e.unit || "";
+  $("saveNewItemWrap").classList.add("hidden");
   $("aCat").value = e.categoryId; fillSubs(); $("aSub").value = e.subId || "";
   if (e.foodType) $("aFood").value = e.foodType;
   $("aTag").value = e.ingredientTag || "";
@@ -743,6 +963,28 @@ function monthIncomeTotal(ym) {
   const manual = income.filter((i) => monthOf(i.date) === ym).reduce((s, i) => s + i.amountP, 0);
   const counted = requests.filter((r) => r.status === "received" && r.countAsIncome && monthOf(r.date) === ym).reduce((s, r) => s + r.amountP, 0);
   return { manual, counted, total: manual + counted };
+}
+function renderItemReport(list) {
+  const map = {};
+  list.forEach((e) => {
+    const iName = e.itemName || itemNameById(e.itemId);
+    const key = e.itemId || (iName ? "custom:" + iName.toLowerCase() : null);
+    if (!key) return;
+    if (!map[key]) map[key] = { name: iName || "Item", spendP: 0, kg: 0, L: 0, pcs: 0 };
+    map[key].spendP += e.amountP;
+    if (e.qty) {
+      if (e.unit === "kg") map[key].kg += e.qty;
+      else if (e.unit === "g") map[key].kg += e.qty / 1000;
+      else if (e.unit === "L") map[key].L += e.qty;
+      else if (e.unit === "ml") map[key].L += e.qty / 1000;
+      else if (e.unit === "pcs") map[key].pcs += e.qty;
+    }
+  });
+  const rows = Object.values(map).sort((a, b) => b.spendP - a.spendP);
+  $("rItems").innerHTML = rows.length ? rows.map((r) => {
+    const q = [r.kg ? `${r.kg.toFixed(2)} kg` : "", r.L ? `${r.L.toFixed(2)} L` : "", r.pcs ? `${r.pcs} pcs` : ""].filter(Boolean).join(", ");
+    return `<div class="item"><div><strong>${esc(r.name)}</strong>${q ? ` <span class="muted">· ${q}</span>` : ""}</div><strong>${fmt(r.spendP)}</strong></div>`;
+  }).join("") : `<p class="muted">${T("emptyHist")}</p>`;
 }
 function renderReports() {
   $("mLabel").textContent = curMonth;
@@ -770,6 +1012,7 @@ function renderReports() {
   };
   const cats = Object.entries(byCat).sort((a, b) => b[1] - a[1]);
   $("rCat").innerHTML = cats.length ? cats.map(([id, v]) => row(catName(id), v, toP((settings.budgets.byCategory || {})[id] || 0))).join("") : `<p class="muted">${T("emptyHist")}</p>`;
+  renderItemReport(list);
   $("rPer").innerHTML = Object.entries(byPer).length ? Object.entries(byPer).map(([id, v]) => row(personName(id), v, 0)).join("") : `<p class="muted">${T("emptyHist")}</p>`;
 
   const alerts = [];
@@ -965,7 +1208,7 @@ function fillSetup() {
   $("sUpi").value = settings.upi || "";
   $("sBudget").value = settings.budgets.overall || "";
   $("sPin").value = "";
-  renderFamilyList(); renderCatBudgets();
+  renderFamilyList(); renderCatBudgets(); fillItemDatalist();
   $("bkHint").textContent = T("lastBk", settings.lastBackupAt ? new Date(settings.lastBackupAt).toLocaleString() : null);
 }
 function renderFamilyList() {
@@ -1005,6 +1248,40 @@ $("btnSaveSet").addEventListener("click", async () => {
   }
   persist(); toast(T("setSaved")); renderAll();
 });
+
+$("btnExportItems").addEventListener("click", () => {
+  const payload = { schema: "kharchamate-items-v1", updatedAt: todayISO(), items: settings.items || [] };
+  download(new Blob([JSON.stringify(payload, null, 2)], { type: "application/json" }), "items-db.json");
+  toast("Downloaded items-db.json");
+});
+$("btnImportItemsTrigger").addEventListener("click", () => $("fImportItems").click());
+$("fImportItems").addEventListener("change", (ev) => {
+  const f = ev.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    try {
+      const data = JSON.parse(r.result);
+      const incoming = Array.isArray(data) ? data : data.items;
+      if (!Array.isArray(incoming)) throw new Error("Expected an items array.");
+      const existing = new Set((settings.items || []).map((it) => it.name.trim().toLowerCase()));
+      let added = 0;
+      incoming.forEach((it) => {
+        if (!it || !it.name) return;
+        const norm = it.name.trim().toLowerCase();
+        if (!existing.has(norm)) {
+          settings.items.push({ id: it.id || uid(), name: it.name.trim(), categoryId: it.categoryId || "other", subId: it.subId || "", defaultUnit: it.defaultUnit || "" });
+          existing.add(norm);
+          added++;
+        }
+      });
+      persist(); fillItemDatalist();
+      toast(`Merged ${added} new item(s) from JSON.`);
+    } catch (e) { toast("Invalid items JSON: " + e.message); }
+    ev.target.value = "";
+  };
+  r.readAsText(f);
+});
+
 $("btnExport").addEventListener("click", async () => {
   const bills = {};
   const keys = expenses.map((e) => e.billKey).filter(Boolean);
@@ -1031,6 +1308,7 @@ $("fImport").addEventListener("change", (ev) => {
       requests = Array.isArray(d.requests) ? d.requests : [];
       if (d.settings) {
         settings = Object.assign({}, DEFAULT_SETTINGS, d.settings, {
+          items: Array.isArray(d.settings.items) && d.settings.items.length ? d.settings.items : DEFAULT_ITEMS.slice(),
           budgets: Object.assign({ overall: 0, byCategory: {} }, d.settings.budgets || {})
         });
       }
