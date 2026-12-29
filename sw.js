@@ -1,8 +1,9 @@
-const CACHE = "kharchamate-v2";
+const CACHE = "kharchamate-v3";
 const CORE_FILES = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./items-db.json",
   "./icon-192.png",
   "./icon-512.png"
 ];
@@ -52,7 +53,7 @@ self.addEventListener("fetch", (e) => {
     return;
   }
 
-  // Cache-first for static assets & QR library
+  // Cache-first for static assets, items-db.json & QR library
   e.respondWith(
     caches.match(e.request).then((cached) => {
       if (cached) return cached;
