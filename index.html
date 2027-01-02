@@ -108,18 +108,14 @@
     </div>
 
     <div id="foodBox" class="foodsub hidden">
-      <div class="row">
-        <div><label class="lb" id="l-ftype">Food type</label>
-          <select id="aFood">
-            <option value="ready">Ready-to-eat</option><option value="raw">Raw ingredient</option><option value="bev">Beverage</option>
-          </select></div>
-        <div><label class="lb" id="l-tag">Ingredient tag</label>
-          <select id="aTag">
-            <option value="">—</option><option value="Grain">Grain</option><option value="Dairy">Dairy</option>
-            <option value="Vegetable">Vegetable</option><option value="Spice">Spice</option>
-            <option value="Oil">Oil</option><option value="Chicken">Chicken</option><option value="Fish">Fish</option>
-            <option value="Egg">Egg</option><option value="Other">Other</option>
-          </select></div>
+      <div>
+        <label class="lb" for="aTag" id="l-tag">Ingredient tag</label>
+        <select id="aTag">
+          <option value="">—</option><option value="Grain">Grain</option><option value="Dairy">Dairy</option>
+          <option value="Vegetable">Vegetable</option><option value="Spice">Spice</option>
+          <option value="Oil">Oil</option><option value="Chicken">Chicken</option><option value="Fish">Fish</option>
+          <option value="Egg">Egg</option><option value="Other">Other</option>
+        </select>
       </div>
     </div>
 
@@ -200,20 +196,63 @@
     </div>
     <div id="rBanner"></div>
     <div class="sum" id="rSum"></div>
+
     <h3 style="margin-top:14px" id="t-bycat">By category</h3>
     <div id="rCat"></div>
+
     <h3 style="margin-top:14px" id="t-byitem">By item (spend &amp; qty)</h3>
     <div id="rItems"></div>
+
     <h3 style="margin-top:14px" id="t-byper">By person</h3>
     <div id="rPer"></div>
+
     <h3 style="margin-top:14px" id="t-trend">Last 6 months</h3>
     <div id="rTrend"></div>
     <div class="alert i" id="rForecast" style="margin-top:12px"></div>
+
+    <h3 style="margin-top:14px" id="t-scope">Report scope &amp; period</h3>
+    <div class="row">
+      <div>
+        <label class="lb" for="rScope" id="l-rscope">Report type</label>
+        <select id="rScope">
+          <option value="cat">All categories</option>
+          <option value="items">All items (spend &amp; qty)</option>
+          <option value="item_one">Single item</option>
+        </select>
+      </div>
+      <div>
+        <label class="lb" for="rSpan" id="l-rspan">Period</label>
+        <select id="rSpan">
+          <option value="single">Selected month only</option>
+          <option value="range">Month range (From → To)</option>
+        </select>
+      </div>
+    </div>
+
+    <div id="rRangeBox" class="row hidden" style="margin-top:8px">
+      <div>
+        <label class="lb" for="rFromM" id="l-rfrom">From month</label>
+        <input id="rFromM" type="month" />
+      </div>
+      <div>
+        <label class="lb" for="rToM" id="l-rto">To month</label>
+        <input id="rToM" type="month" />
+      </div>
+    </div>
+
+    <div id="rItemBox" class="hidden" style="margin-top:8px">
+      <label class="lb" for="rItemSel" id="l-ritem">Item</label>
+      <select id="rItemSel"></select>
+    </div>
+
+    <div id="rScopePreview" class="muted" style="margin-top:8px"></div>
+
     <h3 style="margin-top:14px" id="t-share">Share report</h3>
     <div class="row">
       <button class="btn btns" id="btnPng">PNG</button>
       <button class="btn btns" id="btnPdf">PDF</button>
       <button class="btn btns" id="btnTxt">Text</button>
+      <button class="btn btn2" id="btnCsv">CSV</button>
     </div>
     <div class="muted" id="shareHint" style="margin-top:6px"></div>
   </section>
@@ -611,7 +650,7 @@ function applyLang() {
   document.querySelectorAll(".tab").forEach((b) => (b.textContent = T(b.dataset.tab)));
   $("t-add").textContent = T("addTitle");
   $("l-cat").textContent = T("cat"); $("l-sub").textContent = T("sub");
-  $("l-ftype").textContent = T("foodType"); $("l-tag").textContent = T("tag");
+  $("l-tag").textContent = T("tag");
   $("l-item").textContent = T("item"); $("l-qty").textContent = T("qty"); $("l-unit").textContent = T("unit");
   $("l-adddb").textContent = T("addToDb");
   $("l-person").textContent = T("person"); $("l-split").textContent = T("split");
@@ -621,7 +660,6 @@ function applyLang() {
   $("aAmount").placeholder = T("amount"); $("aPerson").title = T("person");
   document.querySelectorAll("#modeSeg button").forEach((b) => (b.textContent = T(b.dataset.m)));
   $("aRec").options[0].text = T("no"); $("aRec").options[1].text = T("monthly");
-  $("aFood").options[0].text = T("ready"); $("aFood").options[1].text = T("raw"); $("aFood").options[2].text = T("bev");
   $("t-hist").textContent = T("hTitle"); $("hSearch").placeholder = T("search");
   $("t-recv").textContent = T("rcvTitle"); $("rReason").placeholder = T("reason"); $("rPayer").placeholder = T("payer");
   $("btnMakeReq").textContent = T("makeReq"); $("t-pend").textContent = T("pend"); $("t-rcvd").textContent = T("rcvd");
@@ -666,11 +704,22 @@ function fillCategoryDropdowns() {
   fillItemDatalist();
 }
 function fillSubs() {
-  const cat = settings.categories.find((c) => c.id === $("aCat").value) || settings.categories[0];
-  $("aSub").innerHTML = (cat.subs.length ? cat.subs : [{ id: "", name: T("none") }])
-    .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`).join("");
-  $("foodBox").classList.toggle("hidden", cat.id !== "food");
+  const cats = Array.isArray(settings.categories) && settings.categories.length
+    ? settings.categories
+    : DEFAULT_CATS;
+  const cat = cats.find((c) => c.id === $("aCat").value) || cats[0];
+  const subs = Array.isArray(cat.subs) && cat.subs.length ? cat.subs : [{ id: "", name: T("none") }];
+  $("aSub").innerHTML = subs
+    .map((s) => `<option value="${esc(s.id)}">${esc(s.name)}</option>`)
+    .join("");
+  syncFoodTagBox();
 }
+function syncFoodTagBox() {
+  const isRawFood = $("aCat").value === "food" && $("aSub").value === "raw";
+  $("foodBox").classList.toggle("hidden", !isRawFood);
+  if (!isRawFood) $("aTag").value = "";
+}
+$("aSub").addEventListener("change", syncFoodTagBox);
 function fillPersonDropdowns() {
   const opts = settings.family.map((p) => `<option value="${esc(p.id)}">${esc(p.name)}</option>`).join("");
   $("aPerson").innerHTML = opts;
@@ -805,7 +854,9 @@ async function handleSaveExpense() {
   const split = readSplit(totalP);
   if (!split) return toast(T("errSplit"));
   const cat = settings.categories.find((c) => c.id === $("aCat").value);
+  const subId = $("aSub").value || null;
   const isFood = !!cat && cat.id === "food";
+  const foodType = isFood ? (subId || "ready") : null;
   const rec = $("aRec").value === "monthly";
 
   const rawItem = $("aItem").value.trim();
@@ -816,7 +867,7 @@ async function handleSaveExpense() {
   if (rawItem) {
     let found = (settings.items || []).find((it) => it.name.toLowerCase() === rawItem.toLowerCase());
     if (!found && $("aAddToDb").checked) {
-      found = { id: uid(), name: rawItem, categoryId: cat ? cat.id : "other", subId: $("aSub").value || "", defaultUnit: unit };
+      found = { id: uid(), name: rawItem, categoryId: cat ? cat.id : "other", subId: subId || "", defaultUnit: unit };
       settings.items = settings.items || [];
       settings.items.push(found);
       fillItemDatalist();
@@ -830,9 +881,9 @@ async function handleSaveExpense() {
 
   const fields = {
     amountP: totalP, date, mode: curMode,
-    categoryId: cat ? cat.id : "other", subId: $("aSub").value || null,
-    foodType: isFood ? $("aFood").value : null,
-    ingredientTag: isFood && $("aFood").value === "raw" ? ($("aTag").value || null) : null,
+    categoryId: cat ? cat.id : "other", subId,
+    foodType,
+    ingredientTag: foodType === "raw" ? ($("aTag").value || null) : null,
     itemId, itemName: rawItem || null, qty, unit,
     split, note: $("aNote").value.trim().slice(0, 200)
   };
@@ -857,6 +908,7 @@ async function handleSaveExpense() {
   }
 
   $("aAmount").value = ""; $("aItem").value = ""; $("aQty").value = ""; $("aUnit").value = "";
+  $("aTag").value = "";
   $("saveNewItemWrap").classList.add("hidden");
   $("aNote").value = ""; $("aBill").value = "";
   $("aSplitOn").checked = false; $("splitBox").classList.add("hidden"); $("aPerson").disabled = false;
@@ -943,8 +995,10 @@ function editExpense(id) {
   $("aQty").value = e.qty ?? "";
   $("aUnit").value = e.unit || "";
   $("saveNewItemWrap").classList.add("hidden");
-  $("aCat").value = e.categoryId; fillSubs(); $("aSub").value = e.subId || "";
-  if (e.foodType) $("aFood").value = e.foodType;
+  $("aCat").value = e.categoryId;
+  fillSubs();
+  $("aSub").value = e.subId || "";
+  syncFoodTagBox();
   $("aTag").value = e.ingredientTag || "";
   curMode = e.mode;
   document.querySelectorAll("#modeSeg button").forEach((x) => x.classList.toggle("on", x.dataset.m === e.mode));
@@ -986,6 +1040,138 @@ function renderItemReport(list) {
     return `<div class="item"><div><strong>${esc(r.name)}</strong>${q ? ` <span class="muted">· ${q}</span>` : ""}</div><strong>${fmt(r.spendP)}</strong></div>`;
   }).join("") : `<p class="muted">${T("emptyHist")}</p>`;
 }
+
+function monthsInRange(fromYm, toYm) {
+  if (!fromYm || !toYm) return [curMonth];
+  const [start, end] = fromYm <= toYm ? [fromYm, toYm] : [toYm, fromYm];
+  const out = [];
+  let ym = start;
+  while (ym <= end && out.length < 36) {
+    out.push(ym);
+    ym = addMonths(ym, 1);
+  }
+  return out;
+}
+function getSelectedMonths() {
+  return $("rSpan").value === "range"
+    ? monthsInRange($("rFromM").value || addMonths(curMonth, -2), $("rToM").value || curMonth)
+    : [curMonth];
+}
+function populateReportItemSelector() {
+  const sel = $("rItemSel");
+  if (!sel) return;
+  const prev = sel.value;
+  const names = new Set((settings.items || []).map((it) => it.name));
+  expenses.forEach((e) => {
+    if (e.deleted) return;
+    const n = e.itemName || itemNameById(e.itemId);
+    if (n) names.add(n);
+  });
+  const sorted = [...names].sort((a, b) => a.localeCompare(b));
+  sel.innerHTML = sorted.map((n) => `<option value="${esc(n)}">${esc(n)}</option>`).join("");
+  if (prev && sorted.includes(prev)) sel.value = prev;
+}
+function addQty(bucket, qty, unit) {
+  if (!qty) return;
+  if (unit === "kg") bucket.kg += qty;
+  else if (unit === "g") bucket.kg += qty / 1000;
+  else if (unit === "L") bucket.L += qty;
+  else if (unit === "ml") bucket.L += qty / 1000;
+  else if (unit === "pcs") bucket.pcs += qty;
+}
+function fmtQty(bucket) {
+  return [
+    bucket.kg ? `${bucket.kg.toFixed(2)} kg` : "",
+    bucket.L ? `${bucket.L.toFixed(2)} L` : "",
+    bucket.pcs ? `${bucket.pcs} pcs` : ""
+  ].filter(Boolean).join(", ");
+}
+function buildSelectedReport() {
+  const months = getSelectedMonths();
+  const scope = $("rScope").value;
+  const periodLabel = months.length === 1 ? months[0] : `${months[0]} to ${months[months.length - 1]}`;
+  const set = new Set(months);
+  const rowsInRange = expenses.filter((e) => !e.deleted && set.has(monthOf(e.date)));
+  const incTotal = months.reduce((s, m) => s + monthIncomeTotal(m).total, 0);
+  const expTotal = rowsInRange.reduce((s, e) => s + e.amountP, 0);
+
+  if (scope === "cat") {
+    const map = {};
+    rowsInRange.forEach((e) => {
+      const k = e.categoryId || "other";
+      if (!map[k]) map[k] = { label: catName(k), v: 0, extra: "" };
+      map[k].v += e.amountP;
+    });
+    const rows = Object.values(map).sort((a, b) => b.v - a.v);
+    return {
+      title: `${settings.shopName} — Categories`,
+      subtitle: periodLabel,
+      summary: `Income ₹${fmtNum(incTotal)} · Expenses ₹${fmtNum(expTotal)} · Balance ₹${fmtNum(incTotal - expTotal)}`,
+      rows
+    };
+  }
+  if (scope === "items") {
+    const map = {};
+    rowsInRange.forEach((e) => {
+      const name = e.itemName || itemNameById(e.itemId);
+      if (!name) return;
+      const k = name.toLowerCase();
+      if (!map[k]) map[k] = { label: name, v: 0, kg: 0, L: 0, pcs: 0, extra: "" };
+      map[k].v += e.amountP;
+      addQty(map[k], e.qty, e.unit);
+    });
+    const rows = Object.values(map)
+      .map((r) => ({ label: r.label, v: r.v, extra: fmtQty(r) }))
+      .sort((a, b) => b.v - a.v);
+    return {
+      title: `${settings.shopName} — All Items`,
+      subtitle: periodLabel,
+      summary: `Itemized spend ₹${fmtNum(rows.reduce((s, r) => s + r.v, 0))} (${rows.length} items)`,
+      rows
+    };
+  }
+  const target = ($("rItemSel").value || "").trim();
+  const targetLc = target.toLowerCase();
+  const matching = rowsInRange.filter((e) => (e.itemName || itemNameById(e.itemId)).toLowerCase() === targetLc);
+  const byM = {};
+  months.forEach((m) => { byM[m] = { label: m, v: 0, kg: 0, L: 0, pcs: 0 }; });
+  matching.forEach((e) => {
+    const m = monthOf(e.date);
+    if (!byM[m]) byM[m] = { label: m, v: 0, kg: 0, L: 0, pcs: 0 };
+    byM[m].v += e.amountP;
+    addQty(byM[m], e.qty, e.unit);
+  });
+  const rows = Object.values(byM).map((r) => ({ label: r.label, v: r.v, extra: fmtQty(r) }));
+  const sumP = matching.reduce((s, e) => s + e.amountP, 0);
+  const totQty = matching.reduce((acc, e) => { addQty(acc, e.qty, e.unit); return acc; }, { kg: 0, L: 0, pcs: 0 });
+  const qStr = fmtQty(totQty);
+  return {
+    title: `${settings.shopName} — ${target || "Item"}`,
+    subtitle: periodLabel,
+    summary: `Total ₹${fmtNum(sumP)}${qStr ? ` · Qty ${qStr}` : ""} · ${matching.length} entries`,
+    rows
+  };
+}
+function updateReportPreview() {
+  if (!$("rScopePreview")) return;
+  const rep = buildSelectedReport();
+  $("rScopePreview").textContent = `${rep.title} (${rep.subtitle}) — ${rep.summary}`;
+}
+function syncReportControls() {
+  const isRange = $("rSpan").value === "range";
+  $("rRangeBox").classList.toggle("hidden", !isRange);
+  $("rItemBox").classList.toggle("hidden", $("rScope").value !== "item_one");
+  if (!$("rFromM").value) $("rFromM").value = addMonths(curMonth, -2);
+  if (!$("rToM").value) $("rToM").value = curMonth;
+  populateReportItemSelector();
+  updateReportPreview();
+}
+$("rScope").addEventListener("change", syncReportControls);
+$("rSpan").addEventListener("change", syncReportControls);
+$("rFromM").addEventListener("change", updateReportPreview);
+$("rToM").addEventListener("change", updateReportPreview);
+$("rItemSel").addEventListener("change", updateReportPreview);
+
 function renderReports() {
   $("mLabel").textContent = curMonth;
   const list = monthExpenses(curMonth);
@@ -1041,39 +1227,34 @@ function renderReports() {
     const proj = Math.round((exp / day) * daysInMonth(curMonth));
     $("rForecast").textContent = T("forecast", "₹" + fmtNum(proj));
   } else { $("rForecast").textContent = T("forecastNone"); }
+  syncReportControls();
 }
 $("mPrev").addEventListener("click", () => { curMonth = addMonths(curMonth, -1); renderReports(); });
 $("mNext").addEventListener("click", () => { curMonth = addMonths(curMonth, 1); renderReports(); });
 
 function buildReportText() {
-  const list = monthExpenses(curMonth);
-  const exp = list.reduce((s, e) => s + e.amountP, 0);
-  const inc = monthIncomeTotal(curMonth).total;
-  const lines = [`*${settings.shopName} — ${curMonth}*`, `Income: ₹${fmtNum(inc)}`, `Expenses: ₹${fmtNum(exp)}`, `Balance: ₹${fmtNum(inc - exp)}`, "", "*By category*"];
-  const byCat = {}; list.forEach((e) => (byCat[e.categoryId] = (byCat[e.categoryId] || 0) + e.amountP));
-  Object.entries(byCat).sort((a, b) => b[1] - a[1]).forEach(([id, v]) => lines.push(`• ${catName(id)}: ₹${fmtNum(v)}`));
+  const rep = buildSelectedReport();
+  const lines = [`*${rep.title} (${rep.subtitle})*`, rep.summary, ""];
+  rep.rows.forEach((r) => lines.push(`• ${r.label}${r.extra ? ` [${r.extra}]` : ""}: ₹${fmtNum(r.v)}`));
   return lines.join("\n");
 }
 function drawReportCanvas() {
-  const list = monthExpenses(curMonth);
-  const byCat = {}; list.forEach((e) => (byCat[e.categoryId] = (byCat[e.categoryId] || 0) + e.amountP));
-  const rows = Object.entries(byCat).sort((a, b) => b[1] - a[1]).map(([id, v]) => ({ label: catName(id), v }));
-  const exp = list.reduce((s, e) => s + e.amountP, 0);
-  const inc = monthIncomeTotal(curMonth).total;
-  const bal = inc - exp;
-  const W = 640, pad = 30, rowH = 40, H = 240 + rows.length * rowH + 60;
+  const rep = buildSelectedReport();
+  const rows = rep.rows.length ? rep.rows : [{ label: "No records", v: 0, extra: "" }];
+  const W = 680, pad = 28, rowH = 48, H = 220 + rows.length * rowH + 40;
   const c = document.createElement("canvas"); c.width = W * 2; c.height = H * 2;
   const x = c.getContext("2d"); x.scale(2, 2);
   x.fillStyle = "#fff"; x.fillRect(0, 0, W, H);
-  x.fillStyle = "#0f766e"; x.fillRect(0, 0, W, 90);
-  x.fillStyle = "#fff"; x.font = "800 26px system-ui"; x.textAlign = "center"; x.fillText(settings.shopName, W / 2, 42);
-  x.font = "500 16px system-ui"; x.fillText(`Monthly report · ${curMonth}`, W / 2, 68);
-  x.textAlign = "left"; x.fillStyle = "#0f172a"; x.font = "700 18px system-ui";
-  x.fillText(`Income ₹${fmtNum(inc)}   Expenses ₹${fmtNum(exp)}   Balance ₹${fmtNum(bal)}`, pad, 130);
-  let y = 170;
+  x.fillStyle = "#0f766e"; x.fillRect(0, 0, W, 92);
+  x.fillStyle = "#fff"; x.font = "800 24px system-ui"; x.textAlign = "center"; x.fillText(rep.title, W / 2, 42);
+  x.font = "500 15px system-ui"; x.fillText(rep.subtitle, W / 2, 70);
+  x.textAlign = "left"; x.fillStyle = "#0f172a"; x.font = "700 15px system-ui";
+  x.fillText(rep.summary, pad, 128);
+  let y = 166;
   const max = Math.max(1, ...rows.map((r) => r.v));
   rows.forEach((r) => {
-    x.fillStyle = "#334155"; x.font = "600 16px system-ui"; x.fillText(r.label, pad, y);
+    const label = r.extra ? `${r.label} (${r.extra})` : r.label;
+    x.fillStyle = "#334155"; x.font = "600 14px system-ui"; x.fillText(label, pad, y);
     x.textAlign = "right"; x.fillText("₹" + fmtNum(r.v), W - pad, y); x.textAlign = "left";
     x.fillStyle = "#e2e8f0"; x.fillRect(pad, y + 8, W - pad * 2, 8);
     x.fillStyle = "#0f766e"; x.fillRect(pad, y + 8, (W - pad * 2) * (r.v / max), 8);
@@ -1095,11 +1276,15 @@ async function shareFile(blob, name, type, text) {
   toast("Downloaded. Attach it in WhatsApp.");
 }
 $("btnPng").addEventListener("click", async () => {
+  const rep = buildSelectedReport();
+  const fname = `report-${$("rScope").value}-${getSelectedMonths().join("_")}.png`;
   const c = drawReportCanvas();
   const blob = await new Promise((r) => c.toBlob(r, "image/png"));
-  shareFile(blob, `report-${curMonth}.png`, "image/png", `KharchaMate ${curMonth}`);
+  shareFile(blob, fname, "image/png", `${rep.title} (${rep.subtitle})`);
 });
 $("btnPdf").addEventListener("click", async () => {
+  const rep = buildSelectedReport();
+  const fname = `report-${$("rScope").value}-${getSelectedMonths().join("_")}.pdf`;
   const c = drawReportCanvas();
   const jpg = atob(c.toDataURL("image/jpeg", 0.92).split(",")[1]);
   const bytes = Uint8Array.from(jpg, (ch) => ch.charCodeAt(0));
@@ -1116,14 +1301,24 @@ $("btnPdf").addEventListener("click", async () => {
   const xref = len; push(`xref\n0 ${offs.length}\n0000000000 65535 f \n`);
   for (let i = 1; i < offs.length; i++) push(String(offs[i]).padStart(10, "0") + " 00000 n \n");
   push(`trailer\n<< /Size ${offs.length} /Root 1 0 R >>\nstartxref\n${xref}\n%%EOF`);
-  shareFile(new Blob(parts, { type: "application/pdf" }), `report-${curMonth}.pdf`, "application/pdf", `KharchaMate ${curMonth}`);
+  shareFile(new Blob(parts, { type: "application/pdf" }), fname, "application/pdf", `${rep.title} (${rep.subtitle})`);
 });
 $("btnTxt").addEventListener("click", () => {
   const text = buildReportText();
   if (navigator.share) navigator.share({ text, title: settings.shopName }).catch(() => {});
   else window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
 });
-
+$("btnCsv").addEventListener("click", () => {
+  const rep = buildSelectedReport();
+  const escCsv = (v) => `"${String(v ?? "").replace(/"/g, '""')}"`;
+  const lines = [
+    ["Report", "Period", "Label", "Quantity", "Amount_INR"].map(escCsv).join(","),
+    ...rep.rows.map((r) => [rep.title, rep.subtitle, r.label, r.extra || "", (r.v / 100).toFixed(2)].map(escCsv).join(","))
+  ];
+  const fname = `report-${$("rScope").value}-${getSelectedMonths().join("_")}.csv`;
+  download(new Blob([lines.join("\n")], { type: "text/csv;charset=utf-8" }), fname);
+  toast(`Downloaded ${fname}`);
+});
 function upiUri(amountP, reason) {
   return `upi://pay?pa=${encodeURIComponent(settings.upi)}&pn=${encodeURIComponent(settings.shopName)}&am=${(amountP / 100).toFixed(2)}&cu=INR&tn=${encodeURIComponent(reason)}`;
 }
